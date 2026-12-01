@@ -63,7 +63,10 @@
               packages = [
                 pkgs.zensical
                 pkgs.nodejs
-                pkgs.python3
+                (pkgs.python3.withPackages (ps: [
+                  ps.boto3
+                  ps.cryptography
+                ]))
               ];
 
               exports = ''

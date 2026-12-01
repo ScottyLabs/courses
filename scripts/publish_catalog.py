@@ -11,6 +11,8 @@ import gzip
 import hashlib
 import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 import uuid
 import boto3
@@ -26,7 +28,16 @@ FILES = (
 )
 
 
+def verify_catalog(root):
+    subprocess.run(
+        [sys.executable, "-I", str(Path(__file__).with_name("verify_catalog.py")), "--root", str(root)],
+        check=True,
+    )
+
+
 def publish(root):
+    # Every entry point, including direct script calls, verifies before touching S3.
+    verify_catalog(root)
     key = base64.b64decode(os.environ["CATALOG_ENCRYPTION_KEY"], validate=True)
     if len(key) != 32:
         raise ValueError("CATALOG_ENCRYPTION_KEY must contain exactly 32 bytes")

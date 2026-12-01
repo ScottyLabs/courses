@@ -1,8 +1,11 @@
 //! Inspect scrape data or build the SQLite catalogs.
 
-use std::path::PathBuf;
+use std::{
+    path::{Path, PathBuf},
+    process::Command,
+};
 
-use anyhow::Result;
+use anyhow::{Context, Result, ensure};
 use clap::Parser;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
@@ -35,6 +38,10 @@ struct Args {
     /// Directory for generated SQLite catalogs.
     #[arg(long, visible_alias = "write-catalog")]
     output: Option<PathBuf>,
+
+    /// Verify and publish the generated public/member catalogs to S3 (requires publisher credentials).
+    #[arg(long, conflicts_with_all = ["pick", "prof"])]
+    publish: bool,
 }
 
 fn main() -> Result<()> {
@@ -46,15 +53,20 @@ fn main() -> Result<()> {
 
     let args = Args::parse();
 
-    if args.import_catalog.is_some() || args.output.is_some() {
-        return catalog::build(
+    if args.import_catalog.is_some() || args.output.is_some() || args.publish {
+        let output = args.output.as_deref().unwrap_or(Path::new("data/catalog"));
+        catalog::build(
             args.import_catalog
                 .as_deref()
                 .unwrap_or(&args.exported_root),
-            args.output
-                .as_deref()
-                .unwrap_or(std::path::Path::new("data/catalog")),
-        );
+            output,
+        )?;
+        if args.publish {
+            let python =
+                std::env::var_os("CATALOG_PUBLISH_PYTHON").unwrap_or_else(|| "python3".into());
+            publish_catalog(&python, output)?;
+        }
+        return Ok(());
     }
 
     let corpus = load::run(&args.exported_root, &args.fce_csv)?;
@@ -112,5 +124,19 @@ fn main() -> Result<()> {
         println!("  {score:.6}  {code:8}  {name}");
     }
 
+    Ok(())
+}
+
+fn publish_catalog(python: &std::ffi::OsStr, root: &Path) -> Result<()> {
+    let status = Command::new(python)
+        .arg("scripts/publish_catalog.py")
+        .arg("--root")
+        .arg(root)
+        .status()
+        .context("running publisher; run from the repository root with Python available")?;
+    ensure!(
+        status.success(),
+        "Catalog verification or publication failed ({status})"
+    );
     Ok(())
 }

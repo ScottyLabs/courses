@@ -2,6 +2,7 @@
 
 import base64
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -26,8 +27,19 @@ class PublishTests(unittest.TestCase):
             }
             with patch.dict("os.environ", env), patch.object(
                 publish_catalog.boto3, "client", return_value=client
-            ), patch.object(Path, "write_text"):
+            ), patch.object(Path, "write_text"), patch.object(publish_catalog, "verify_catalog") as verify:
                 publish_catalog.publish(root)
+                verify.assert_called_once_with(root)
+
+    def test_invalid_database_is_rejected_before_s3_access(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "report.json").write_text(json.dumps({"courses": 1, "terms": ["S27"]}))
+            (root / "public.sqlite").write_bytes(b"corrupt database")
+            with patch.object(publish_catalog.boto3, "client") as client:
+                with self.assertRaises(subprocess.CalledProcessError):
+                    publish_catalog.publish(root)
+                client.assert_not_called()
 
     def test_latest_is_uploaded_last_with_all_artifact_metadata(self):
         client = Mock()

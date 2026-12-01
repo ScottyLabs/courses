@@ -39,26 +39,13 @@ jobs:
           CANVAS_TOKEN: ${{ inputs.canvas_token }}
         run: nix develop --command cargo run --release -p courses-scraper -- --mode "$SCRAPE_MODE"
 
-      - name: Build and verify SQLite catalogs
+      - name: Build, verify and publish SQLite catalogs
         if: inputs.mode == 'courses' || inputs.mode == 'all'
         run: |
-          nix develop --command cargo run --locked --release -p courses-index -- \
-            --import-catalog exported --output data/catalog
-          nix develop --command python3 scripts/verify_catalog.py --root data/catalog
-
-      - name: Publish encrypted catalog release
-        if: inputs.mode == 'courses' || inputs.mode == 'all'
-        run: |
-          nix develop --command bash -euc '
-            publisher_env=$(mktemp -d)
-            cleanup() { rm -rf -- "$publisher_env"; }
-            trap cleanup EXIT
-            python3 -m venv "$publisher_env"
-            "$publisher_env/bin/python" -m pip install -r scripts/publish-requirements.txt
-            secretspec --reason "Publish verified CMU Courses catalog" run \
-              -p openbao-ci -P ci -S catalog_publish -- \
-              "$publisher_env/bin/python" scripts/publish_catalog.py
-          '
+          nix develop --command secretspec --reason "Publish verified CMU Courses catalog" run \
+            -p openbao-ci -P ci -S catalog_publish -- \
+            cargo run --locked --release -p courses-index -- \
+            --import-catalog exported --output data/catalog --publish
 
       - name: Attach release manifest
         if: inputs.mode == 'courses' || inputs.mode == 'all'
