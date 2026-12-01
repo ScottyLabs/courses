@@ -1,47 +1,47 @@
 {
-  "id": "2ba88e13-9771-447c-b7ff-abf198fa12b4",
+  "id": "ba65a5a4-8395-4274-a635-1b0a044a5104",
   "files": {
     "public.sqlite": {
-      "url": "https://cdn.scottylabs.org/courses/sqlite-releases/2ba88e13-9771-447c-b7ff-abf198fa12b4/public.sqlite.enc",
-      "sha256": "03b2c1415c2d9e7873402b8072ce454c1f30e3b648552e5c20906eae0bcce370",
-      "bytes": 9310464,
-      "plain_sha256": "540863f9478d37614512db0b1a98c672d9d5c93875346fe6785ceb13aa6b55b2",
-      "plain_bytes": 197812224
+      "url": "https://cdn.scottylabs.org/courses/sqlite-releases/ba65a5a4-8395-4274-a635-1b0a044a5104/public.sqlite.enc",
+      "sha256": "e3eb04e103c75239583bcbcb793072b6644225abf44ac974d083cb29bdc442c4",
+      "bytes": 6490158,
+      "plain_sha256": "03b6f415a0ad369cebd93852cd51c1905480eb3f29dea279862730e56d855494",
+      "plain_bytes": 122433536
     },
     "member.sqlite": {
-      "url": "https://cdn.scottylabs.org/courses/sqlite-releases/2ba88e13-9771-447c-b7ff-abf198fa12b4/member.sqlite.enc",
-      "sha256": "66707a92c58e88716c6aaec4580450adb56788d6e7fd4ef434ab9b9fad313792",
-      "bytes": 22796767,
-      "plain_sha256": "347a2f0d4e802538e068f7b9477e6ae5e14c64037ef373f0a1aff514907f8311",
-      "plain_bytes": 359960576
+      "url": "https://cdn.scottylabs.org/courses/sqlite-releases/ba65a5a4-8395-4274-a635-1b0a044a5104/member.sqlite.enc",
+      "sha256": "0193f07c7c595c4cd008c47f814243cf9c17d4d59a36775686d630d20aa88eb0",
+      "bytes": 6952869,
+      "plain_sha256": "d87d527afd308b0e63472be74e8a1447720914c2ba088496042ca791232b38b4",
+      "plain_bytes": 126484480
     },
     "public-browser.sqlite": {
-      "url": "https://cdn.scottylabs.org/courses/sqlite-releases/2ba88e13-9771-447c-b7ff-abf198fa12b4/public-browser.sqlite.enc",
-      "sha256": "c9f1c276f9a0ca895643774c6897e106011c27fd9bdd86563ae105bb8197eb13",
-      "bytes": 4540296,
-      "plain_sha256": "0498b2fcce14697da93a1849a9aabf7a94c7996f45a85777a1a88bee69c63e3d",
-      "plain_bytes": 47095808
+      "url": "https://cdn.scottylabs.org/courses/sqlite-releases/ba65a5a4-8395-4274-a635-1b0a044a5104/public-browser.sqlite.enc",
+      "sha256": "75ed34aee6e336a446daacf91e597c1d756fd39b1441edf4b1bf3026da769de5",
+      "bytes": 4202453,
+      "plain_sha256": "23e44955d039abb47cee552c583af67f9f3594ef687e0a0098062d731ee131a1",
+      "plain_bytes": 42737664
     },
     "member-browser.sqlite": {
-      "url": "https://cdn.scottylabs.org/courses/sqlite-releases/2ba88e13-9771-447c-b7ff-abf198fa12b4/member-browser.sqlite.enc",
-      "sha256": "7c3adfe94edd788883fed7e1d636e5891aee48444f1f6f6cec9bc76756f33035",
-      "bytes": 6292185,
-      "plain_sha256": "3a5badccc9ee149b6e0a0ae127976dcf01a33265aee3227cc8cf8994f93dcbf9",
-      "plain_bytes": 57905152
+      "url": "https://cdn.scottylabs.org/courses/sqlite-releases/ba65a5a4-8395-4274-a635-1b0a044a5104/member-browser.sqlite.enc",
+      "sha256": "3098decfa8184df8f7b6f008adfc7ff0a5f66582cc315429ee8b28026261f8ca",
+      "bytes": 4519679,
+      "plain_sha256": "0c44ba2fabf6e6ff5ac9a599c9c8cb31806fbc209d36e72f13e1fa2e59414031",
+      "plain_bytes": 44421120
     },
     "public-browser.sqlite.gz": {
-      "url": "https://cdn.scottylabs.org/courses/sqlite-releases/2ba88e13-9771-447c-b7ff-abf198fa12b4/public-browser.sqlite.gz.enc",
-      "sha256": "5377db968088eedb52baa863bcf5b2b3f037bc116c6400ca918f62d333a0558e",
-      "bytes": 4542873,
-      "plain_sha256": "50ef1f6b927b339ff3bc47a38b7e28cc3ff58c5e20ba4fc8cf4b4df47bd3f75c",
-      "plain_bytes": 4568317
+      "url": "https://cdn.scottylabs.org/courses/sqlite-releases/ba65a5a4-8395-4274-a635-1b0a044a5104/public-browser.sqlite.gz.enc",
+      "sha256": "e78aaa5e72fee338c4fb4a666651ebf5085f8206cec67953af329d89ad112214",
+      "bytes": 4192384,
+      "plain_sha256": "3da63661ba6c8b91af5b1ade2b25d87bc43c97f998dbb2c2ed1a819c23595c67",
+      "plain_bytes": 4220497
     },
     "member-browser.sqlite.gz": {
-      "url": "https://cdn.scottylabs.org/courses/sqlite-releases/2ba88e13-9771-447c-b7ff-abf198fa12b4/member-browser.sqlite.gz.enc",
-      "sha256": "79577dbbc77b2d57b0c39cd5ffb22e8e38c2c94312eec318df48931eddb45703",
-      "bytes": 6312087,
-      "plain_sha256": "2ff93cc98402fb6e08a06dbe8f4d249c1e87f745b79693064dafcc9b16f3fd14",
-      "plain_bytes": 6346911
+      "url": "https://cdn.scottylabs.org/courses/sqlite-releases/ba65a5a4-8395-4274-a635-1b0a044a5104/member-browser.sqlite.gz.enc",
+      "sha256": "e36e83cbdce1890976c6371c920315c6b7bb34be222bd96b398854d675c4b32b",
+      "bytes": 4513249,
+      "plain_sha256": "7fdb6ca5d169791996c14afc395089e6466951f421dc6f7da189e2c62160d288",
+      "plain_bytes": 4542153
     }
   }
 }
