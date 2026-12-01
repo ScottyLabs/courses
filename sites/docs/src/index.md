@@ -6,5 +6,7 @@ Course search and scheduling for Carnegie Mellon students.
 - [Frontend implementation](frontend.md)
 - [Frontend API contract](api/frontend-contract.md)
 - [Database requirements](api/database-requirements.md)
-- [Browser DuckDB catalog](api/duckdb-catalog.md)
+- [Scraping](courses-scraper/running.md)
+- [Indexing and publishing](courses-index/distribution.md)
+- [Catalog data](api/data.md)
 - [API usage and access policy](api/usage.md)

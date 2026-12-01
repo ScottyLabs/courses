@@ -22,7 +22,7 @@ CMU Courses has two different APIs. The browser uses `courses-web-api`, a Rust/A
 | `backend/finals.rs` | SIO calendar parsing, term validation and personal import storage |
 | `backend/friends.rs` | Profiles, pending requests, acceptance, invites and sharing consent |
 | `backend/tests.rs` | Ownership, restart durability, consent and revocation tests |
-| `catalog_release.rs` | Download, authenticate and atomically install a pinned catalog generation |
+| `catalog_release.rs` | Download, verify and refresh the latest S3 catalog generation |
 | `sites/web/src/lib/contracts.ts` | Browser wire types and same-origin HTTP client |
 | `data-client.ts` | API-first reads, worker handoff, session rechecks and fallback |
 | `catalog.ts` | Download validation and identity-scoped OPFS cache |
