@@ -62,6 +62,10 @@ struct Args {
 
     #[arg(long, env = "INCREMENTAL")]
     incremental: bool,
+
+    /// Delete saved exports for the selected mode and exit without scraping.
+    #[arg(long, conflicts_with_all = ["incremental", "term"])]
+    clear_cache: bool,
 }
 
 fn main() -> Result<()> {
@@ -71,6 +75,9 @@ fn main() -> Result<()> {
         )
         .init();
     let args = Args::parse();
+    if args.clear_cache {
+        return clear_cache(&args.export_root, args.mode);
+    }
 
     // Personal credentials come from plain env: workflow env in CI, the dev shell's secretspec dev profile (.env via local provider) in dev
     let cookie_header = match &args.cookie_file {
@@ -189,6 +196,46 @@ fn main() -> Result<()> {
     Ok(())
 }
 
+fn clear_cache(root: &std::path::Path, mode: Mode) -> Result<()> {
+    let mut paths = Vec::new();
+    if matches!(mode, Mode::Syllabi | Mode::All) {
+        paths.push(root.join("syllabi"));
+    }
+    if matches!(mode, Mode::Ldap | Mode::All) {
+        paths.push(root.join("ldap.json"));
+    }
+    if root.is_dir() {
+        for entry in std::fs::read_dir(root)? {
+            let entry = entry?;
+            if !entry.file_type()?.is_dir() || entry.file_name() == "syllabi" {
+                continue;
+            }
+            if matches!(mode, Mode::Courses | Mode::All) {
+                paths.push(entry.path().join("courses_history"));
+                paths.push(entry.path().join("scrape-manifest.json"));
+            }
+            if matches!(mode, Mode::Programs | Mode::All) {
+                paths.push(entry.path().join("programs"));
+            }
+        }
+    }
+    for path in paths {
+        match std::fs::symlink_metadata(&path) {
+            Ok(metadata) => {
+                if metadata.is_dir() {
+                    std::fs::remove_dir_all(&path)?;
+                } else {
+                    std::fs::remove_file(&path)?;
+                }
+                info!(path = %path.display(), "Cleared scraper exports");
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Ok(())
+}
+
 fn parse_target_term(term: &str) -> Result<(u32, Sem)> {
     let bytes = term.as_bytes();
     if bytes.len() != 3 || !bytes[1..].iter().all(u8::is_ascii_digit) {
@@ -216,15 +263,23 @@ fn scrape_syllabi(
 
     let done = AtomicUsize::new(0);
     let failed = AtomicUsize::new(0);
+    let unavailable = AtomicUsize::new(0);
 
     pool.install(|| {
         tasks.into_par_iter().for_each(|task| {
             let result = syllabi::save_task(canvas, syllabi_dir, &task, args.incremental);
             let n = done.fetch_add(1, Ordering::Relaxed) + 1;
 
-            if let Err(e) = result {
-                failed.fetch_add(1, Ordering::Relaxed);
-                debug!(error = %e, task = ?task, "syllabus save failed");
+            match result {
+                Ok(syllabi::SaveOutcome::Unavailable(status)) => {
+                    unavailable.fetch_add(1, Ordering::Relaxed);
+                    warn!(status, term = %task.term, item = task.id, "Syllabus file unavailable; skipped");
+                }
+                Ok(_) => {},
+                Err(e) => {
+                    failed.fetch_add(1, Ordering::Relaxed);
+                    debug!(error = %e, task = ?task, "syllabus save failed");
+                }
             }
 
             if n.is_multiple_of(500) {
@@ -241,6 +296,7 @@ fn scrape_syllabi(
     info!(
         done = done.load(Ordering::Relaxed),
         failed = failed.load(Ordering::Relaxed),
+        unavailable = unavailable.load(Ordering::Relaxed),
         "syllabi complete"
     );
     anyhow::ensure!(
@@ -446,5 +502,41 @@ mod term_tests {
         assert_eq!(sem.ay_start(year), 2026);
         assert!(parse_target_term("S2027").is_err());
         assert!(parse_target_term("X27").is_err());
+    }
+}
+
+#[cfg(test)]
+mod cache_tests {
+    use super::*;
+
+    #[test]
+    fn clearing_cache_is_mode_scoped_and_preserves_unrelated_files() {
+        let root = std::env::temp_dir().join(format!("courses-clear-cache-{}", std::process::id()));
+        for dir in [
+            "student/courses_history",
+            "student/programs",
+            "syllabi/F26/CS",
+        ] {
+            std::fs::create_dir_all(root.join(dir)).unwrap();
+            std::fs::write(root.join(dir).join("record.json"), b"{}").unwrap();
+        }
+        for file in ["student/scrape-manifest.json", "ldap.json", "keep.txt"] {
+            std::fs::write(root.join(file), b"keep").unwrap();
+        }
+        clear_cache(&root, Mode::Syllabi).unwrap();
+        assert!(!root.join("syllabi").exists());
+        assert!(root.join("student/courses_history/record.json").is_file());
+        assert!(root.join("student/programs/record.json").is_file());
+        assert!(root.join("ldap.json").is_file());
+        clear_cache(&root, Mode::Courses).unwrap();
+        assert!(!root.join("student/courses_history").exists());
+        assert!(!root.join("student/scrape-manifest.json").exists());
+        assert!(root.join("student/programs/record.json").is_file());
+        clear_cache(&root, Mode::All).unwrap();
+        clear_cache(&root, Mode::All).unwrap();
+        assert!(!root.join("student/programs").exists());
+        assert!(!root.join("ldap.json").exists());
+        assert!(root.join("keep.txt").is_file());
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

@@ -222,9 +222,10 @@ fn write_audience(catalog: &Catalog, output: &Path, audience: &str) -> Result<()
                             links
                                 .iter()
                                 .filter(|link| {
-                                    link["section"] == ""
-                                        || link["section"] == section["label"]
-                                        || link["section"] == section["id"]
+                                    link["section"].as_str().is_some_and(|label| {
+                                        !label.is_empty()
+                                            && (section["label"] == label || section["id"] == label)
+                                    })
                                 })
                                 .cloned()
                                 .collect::<Vec<_>>()

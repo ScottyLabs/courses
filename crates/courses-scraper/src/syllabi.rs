@@ -6,13 +6,14 @@ use rayon::prelude::*;
 use std::fs;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::canvas::{Canvas, ModuleItem};
 
 #[derive(Debug, Clone)]
 pub struct Task {
     pub id: u64,
+    pub title: String,
     pub term: String,
     pub dept: String,
     pub course_section: String,
@@ -43,6 +44,7 @@ pub fn build_tasks(canvas: &Canvas) -> Result<Vec<Task>> {
     );
 
     let done = AtomicUsize::new(0);
+    let unavailable = AtomicUsize::new(0);
     let total = dept_refs.len();
 
     let batches: Result<Vec<Vec<Task>>> = dept_refs
@@ -52,9 +54,15 @@ pub fn build_tasks(canvas: &Canvas) -> Result<Vec<Task>> {
             if n.is_multiple_of(200) {
                 info!(done = n, total, "sub-course discovery");
             }
-            let modules = canvas
-                .list_subcourse_modules(sis)
-                .with_context(|| format!("listing syllabus modules for {term}/{dept}"))?;
+            let modules = match canvas.list_subcourse_modules(sis) {
+                Ok(modules) => modules,
+                Err(error) if unavailable_subcourse(&error) => {
+                    unavailable.fetch_add(1, Ordering::Relaxed);
+                    warn!(%term, %dept, "Canvas registry sub-course returned 404; skipping unavailable entry");
+                    return Ok(Vec::new());
+                }
+                Err(error) => return Err(error).with_context(|| format!("listing syllabus modules for {term}/{dept}")),
+            };
             Ok(extract_available(&modules)
                 .into_iter()
                 .filter_map(|item| {
@@ -63,6 +71,7 @@ pub fn build_tasks(canvas: &Canvas) -> Result<Vec<Task>> {
                     }
                     Some(Task {
                         id: item.id,
+                        title: item.title.clone(),
                         term: term.clone(),
                         dept: dept.clone(),
                         course_section: course_section(&item.title)?,
@@ -73,22 +82,60 @@ pub fn build_tasks(canvas: &Canvas) -> Result<Vec<Task>> {
                 .collect())
         })
         .collect();
-    let tasks = batches?.into_iter().flatten().collect();
+    let tasks: Vec<Task> = batches?.into_iter().flatten().collect();
+    info!(
+        links = tasks.len(),
+        unavailable_subcourses = unavailable.load(Ordering::Relaxed),
+        "syllabus discovery complete"
+    );
     Ok(tasks)
 }
 
-pub fn save_task(canvas: &Canvas, dir: &Path, task: &Task, incremental: bool) -> Result<()> {
+fn unavailable_subcourse(error: &anyhow::Error) -> bool {
+    matches!(
+        error.downcast_ref::<ureq::Error>(),
+        Some(ureq::Error::StatusCode(404))
+    )
+}
+
+#[derive(Debug, PartialEq)]
+pub enum SaveOutcome {
+    Saved,
+    Existing,
+    Unavailable(u16),
+}
+
+pub fn save_task(
+    canvas: &Canvas,
+    dir: &Path,
+    task: &Task,
+    incremental: bool,
+) -> Result<SaveOutcome> {
     let prog_dir = dir.join(&task.term).join(&task.dept);
     let path = prog_dir.join(format!("{}--{}.json", task.course_section, task.id));
     if incremental && path.is_file() {
-        return Ok(());
+        return Ok(SaveOutcome::Existing);
     }
     let url = match task.item_type.as_str() {
-        "File" => canvas.get_file_meta(&task.url)?.url,
+        "File" => match canvas.get_file_meta(&task.url) {
+            Ok(meta) => meta.url,
+            Err(error) => match unavailable_file(&error) {
+                Some(status) => return Ok(SaveOutcome::Unavailable(status)),
+                None => return Err(error),
+            },
+        },
         "Page" => task.url.replacen("/api/v1/", "/", 1),
-        _ => return Ok(()),
+        _ => anyhow::bail!("Unsupported syllabus item type"),
     };
-    save_link(&path, task, &url)
+    save_link(&path, task, &url)?;
+    Ok(SaveOutcome::Saved)
+}
+
+fn unavailable_file(error: &anyhow::Error) -> Option<u16> {
+    match error.downcast_ref::<ureq::Error>() {
+        Some(ureq::Error::StatusCode(status @ (403 | 404))) => Some(*status),
+        _ => None,
+    }
 }
 
 fn save_link(path: &Path, task: &Task, url: &str) -> Result<()> {
@@ -96,11 +143,15 @@ fn save_link(path: &Path, task: &Task, url: &str) -> Result<()> {
         url.starts_with("https://canvas.cmu.edu/"),
         "Expected a CMU Canvas syllabus URL"
     );
-    let (code, section) =
-        course_and_section(&task.course_section).context("Invalid syllabus course/section")?;
+    let parsed = course_and_section(&task.title);
+    let code = parsed.as_ref().map(|(code, _)| code);
+    let section = parsed
+        .as_ref()
+        .and_then(|(_, section)| (!section.is_empty()).then_some(section));
     let record = serde_json::json!({
         "course_code": code, "term": task.term, "section": section,
         "department": task.dept, "kind": task.item_type.to_ascii_lowercase(), "url": url,
+        "title": task.title, "source_id": task.id,
     });
     fs::create_dir_all(
         path.parent()
@@ -111,18 +162,29 @@ fn save_link(path: &Path, task: &Task, url: &str) -> Result<()> {
 }
 
 fn course_and_section(value: &str) -> Option<(String, String)> {
-    let parts: Vec<_> = value.split('-').collect();
-    let (digits, section) = if parts[0].len() == 5 {
-        (parts[0].to_string(), parts[1..].join("-"))
-    } else if parts.len() >= 2 && parts[0].len() == 2 && parts[1].len() == 3 {
-        (format!("{}{}", parts[0], parts[1]), parts[2..].join("-"))
+    static CODE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let pattern = CODE.get_or_init(|| {
+        regex::Regex::new(r"(?:^|[^0-9])([0-9]{2})[- ]?([0-9]{3})(?:$|([^0-9].*))").unwrap()
+    });
+    let capture = pattern.captures(value)?;
+    let code = format!("{}-{}", &capture[1], &capture[2]);
+    let tail = capture.get(3).map_or("", |part| part.as_str());
+    let token = tail
+        .trim_start_matches(['-', '_', ' '])
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .next()
+        .unwrap_or("");
+    // Only a short, explicitly adjacent section label is unambiguous. Descriptive titles still retain the course mapping without inventing a section.
+    let section = if !token.is_empty()
+        && token.len() <= 3
+        && token.as_bytes()[0].is_ascii_uppercase()
+        && token.as_bytes()[1..].iter().all(u8::is_ascii_digit)
+    {
+        token.to_string()
     } else {
-        return None;
+        String::new()
     };
-    if !digits.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    Some((format!("{}-{}", &digits[..2], &digits[2..]), section))
+    Some((code, section))
 }
 
 fn parse_term_code(name: &str) -> Option<String> {
@@ -179,10 +241,55 @@ mod tests {
     use super::*;
 
     #[test]
+    fn only_missing_registry_entries_are_skippable() {
+        for status in [401, 403, 404, 429, 500] {
+            let error =
+                anyhow::Error::from(ureq::Error::StatusCode(status)).context("Canvas request");
+            assert_eq!(unavailable_subcourse(&error), status == 404);
+        }
+        assert!(!unavailable_subcourse(&anyhow::anyhow!("invalid JSON")));
+    }
+
+    #[test]
+    fn descriptive_registry_titles_preserve_course_without_guessing_section() {
+        for (title, expected) in [
+            (
+                "49-724_TheElementsofProfessionalPractice_Ayoob_E_docx",
+                Some(("49-724", "")),
+            ),
+            (
+                "CMUii_MIIPS_Online_49-600_Syllabus_pdf",
+                Some(("49-600", "")),
+            ),
+            ("49-747_A", Some(("49-747", "A"))),
+            ("49702_Business_Fundamentals", Some(("49-702", ""))),
+            ("90777-D1", Some(("90-777", "D1"))),
+            ("Syllabus_OChem_I-S1-2020_doc", None),
+        ] {
+            assert_eq!(
+                course_and_section(title),
+                expected.map(|(code, section)| (code.into(), section.into()))
+            );
+        }
+    }
+
+    #[test]
+    fn unavailable_files_do_not_hide_authentication_or_rate_limit_errors() {
+        for status in [401, 403, 404, 429, 500] {
+            let error = anyhow::Error::from(ureq::Error::StatusCode(status));
+            assert_eq!(
+                unavailable_file(&error),
+                matches!(status, 403 | 404).then_some(status)
+            );
+        }
+    }
+
+    #[test]
     fn saves_only_url_metadata_and_preserves_distinct_items() {
         let root = std::env::temp_dir().join(format!("syllabi-links-{}", std::process::id()));
         let task = Task {
             id: 1,
+            title: "15112-A: Programming".into(),
             term: "F26".into(),
             dept: "CS".into(),
             course_section: "15112-A".into(),

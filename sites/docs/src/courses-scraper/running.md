@@ -40,6 +40,14 @@ RUSTC_WRAPPER= cargo run --release -p courses-scraper -- \
   --mode syllabi --concurrency 4 --cookie-file data/private/stellic-cookie.txt
 ```
 
-Set `CANVAS_TOKEN` before running. This reads the Canvas Syllabus Registry and file metadata. It saves CMU download/page URLs with course, term and section under `exported/syllabi/`; it never downloads documents or uploads them to S3. `--incremental` skips existing URL records. Full runs refresh the links. Canvas may require the downloader to sign in.
+Set `CANVAS_TOKEN` before running. This reads the Canvas Syllabus Registry and file metadata. It saves CMU download/page URLs with course, term and section under `exported/syllabi/`; it never downloads documents or uploads them to S3. `--incremental` skips existing URL records. Full runs refresh the links. Canvas may require the downloader to sign in. Unavailable registry entries (404) and individual files (403/404) are skipped with warnings and counted separately. Authentication, rate-limit and other request failures remain errors. Descriptive titles keep their course mapping when recognizable; uncertain course/section mappings remain null, with the original title retained.
 
 Run the indexer against the same `exported/` root to include these records. For CI, `all` collects courses and links before publishing; `syllabi` alone produces a downloadable link-export artifact.
+
+## Clear saved exports
+
+```sh
+RUSTC_WRAPPER= cargo run --release -p courses-scraper -- --mode syllabi --clear-cache
+```
+
+This deletes that mode's saved scrape exports and exits without login. Use `--mode courses`, `programs`, or `ldap` for those exports; `--mode all` clears all scraper outputs. `--export-root PATH` selects the root. Unrelated files and built databases are preserved. Rebuild before clearing if you still need the saved inputs.

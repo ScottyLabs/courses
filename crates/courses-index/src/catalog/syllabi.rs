@@ -8,12 +8,18 @@ use walkdir::WalkDir;
 
 #[derive(Deserialize)]
 struct Link {
-    course_code: String,
+    #[serde(default)]
+    course_code: Option<String>,
     term: String,
-    section: String,
+    #[serde(default)]
+    section: Option<String>,
     url: String,
     #[serde(default)]
     kind: String,
+    #[serde(default)]
+    title: String,
+    #[serde(default)]
+    source_id: Option<u64>,
 }
 
 pub(super) fn load(source: &Path, courses: &mut [Value]) -> Result<Vec<Value>> {
@@ -21,7 +27,8 @@ pub(super) fn load(source: &Path, courses: &mut [Value]) -> Result<Vec<Value>> {
     if !root.exists() {
         return Ok(Vec::new());
     }
-    let mut links = BTreeMap::<String, BTreeMap<(String, String, String), Value>>::new();
+    type LinkKey = (String, Option<String>, String);
+    let mut links = BTreeMap::<Option<String>, BTreeMap<LinkKey, Value>>::new();
     for entry in WalkDir::new(&root)
         .min_depth(3)
         .max_depth(3)
@@ -47,7 +54,7 @@ pub(super) fn load(source: &Path, courses: &mut [Value]) -> Result<Vec<Value>> {
                     "Invalid syllabus course number"
                 );
                 Link {
-                    course_code: format!("{}-{}", &number[..2], &number[2..]),
+                    course_code: Some(format!("{}-{}", &number[..2], &number[2..])),
                     term: path
                         .parent()
                         .and_then(Path::parent)
@@ -55,9 +62,11 @@ pub(super) fn load(source: &Path, courses: &mut [Value]) -> Result<Vec<Value>> {
                         .and_then(|s| s.to_str())
                         .context("Missing syllabus term")?
                         .into(),
-                    section: section.into(),
+                    section: (!section.is_empty()).then(|| section.to_string()),
                     url: fs::read_to_string(path)?.trim().into(),
                     kind: "page".into(),
+                    title: stem.into(),
+                    source_id: None,
                 }
             }
             _ => continue, // Never turn local PDFs into nonexistent CDN links.
@@ -80,7 +89,7 @@ pub(super) fn load(source: &Path, courses: &mut [Value]) -> Result<Vec<Value>> {
         } else {
             link.term.clone()
         };
-        let record = json!({"course_code": link.course_code, "term_id": term_id, "term": link.term, "section": link.section, "url": link.url, "kind": link.kind});
+        let record = json!({"course_code": link.course_code, "term_id": term_id, "term": link.term, "section": link.section, "url": link.url, "kind": link.kind, "title": link.title, "source_id": link.source_id});
         links
             .entry(link.course_code)
             .or_default()
@@ -91,7 +100,10 @@ pub(super) fn load(source: &Path, courses: &mut [Value]) -> Result<Vec<Value>> {
         .flat_map(|links| links.values().cloned())
         .collect();
     for course in courses {
-        let Some(links) = course["code"].as_str().and_then(|code| links.remove(code)) else {
+        let Some(links) = course["code"]
+            .as_str()
+            .and_then(|code| links.remove(&Some(code.to_string())))
+        else {
             continue;
         };
         let mut records: Vec<_> = links.into_values().collect();
@@ -116,7 +128,10 @@ pub(super) fn load(source: &Path, courses: &mut [Value]) -> Result<Vec<Value>> {
         course["syllabi"] = json!(records);
     }
     for code in links.keys() {
-        tracing::warn!(%code, "Syllabus links preserved without matching course metadata");
+        tracing::warn!(
+            ?code,
+            "Syllabus links preserved without matching course metadata"
+        );
     }
     Ok(all)
 }
