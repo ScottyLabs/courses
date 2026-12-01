@@ -29,6 +29,86 @@ fn user(id: &str) -> Result<CurrentUser, StatusCode> {
 fn body() -> Value {
     json!({"name":"Fall plan","term_id":"F26"})
 }
+
+#[tokio::test]
+async fn requests_capture_one_catalog_generation_across_refresh() {
+    use tower::ServiceExt;
+    let old = fixture();
+    let new = fixture();
+    let state = Arc::new(std::sync::RwLock::new(old.clone()));
+    let (entered_tx, entered_rx) = tokio::sync::oneshot::channel();
+    let entered = Arc::new(Mutex::new(Some(entered_tx)));
+    let resume = Arc::new(tokio::sync::Notify::new());
+    let router = axum::Router::new()
+        .route(
+            "/",
+            axum::routing::get({
+                let resume = resume.clone();
+                move |Extension(snapshot): Extension<Backend>| {
+                    let entered = entered.clone();
+                    let resume = resume.clone();
+                    async move {
+                        let first = entered.lock().unwrap().take();
+                        if let Some(tx) = first {
+                            tx.send(()).unwrap();
+                            resume.notified().await;
+                        }
+                        snapshot.catalog.display().to_string()
+                    }
+                }
+            }),
+        )
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            catalog_snapshot,
+        ));
+    let pending = tokio::spawn(
+        router.clone().oneshot(
+            axum::http::Request::builder()
+                .uri("/")
+                .body(axum::body::Body::empty())
+                .unwrap(),
+        ),
+    );
+    entered_rx.await.unwrap();
+    // Replacing the shared generation must not change the in-flight snapshot.
+    // A broken release cannot replace the currently served generation.
+    assert!(crate::catalog_release::activate(&state, new.catalog.join("missing")).is_err());
+    assert_eq!(state.read().unwrap().catalog, old.catalog);
+    for name in [
+        "public-browser.sqlite",
+        "member-browser.sqlite",
+        "public-browser.sqlite.gz",
+        "member-browser.sqlite.gz",
+    ] {
+        std::fs::write(new.catalog.join(name), b"browser catalog").unwrap();
+    }
+    assert!(crate::catalog_release::activate(&state, new.catalog.clone()).unwrap());
+    assert!(Arc::ptr_eq(&state.read().unwrap().users, &old.users));
+    resume.notify_one();
+    let response = pending.await.unwrap().unwrap();
+    assert_eq!(
+        axum::body::to_bytes(response.into_body(), 4096)
+            .await
+            .unwrap(),
+        old.catalog.display().to_string()
+    );
+    let response = router
+        .oneshot(
+            axum::http::Request::builder()
+                .uri("/")
+                .body(axum::body::Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        axum::body::to_bytes(response.into_body(), 4096)
+            .await
+            .unwrap(),
+        new.catalog.display().to_string()
+    );
+}
 #[tokio::test]
 async fn personal_records_survive_restart_and_enforce_ownership() {
     let b = fixture();

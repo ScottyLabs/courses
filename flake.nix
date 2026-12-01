@@ -67,7 +67,6 @@
               ];
 
               exports = ''
-                export CATALOG_DIR="''${CATALOG_DIR:-$SCOTTYLABS_ROOT/data/catalog}"
                 export USER_DB_PATH="''${USER_DB_PATH:-$SCOTTYLABS_ROOT/data/private/users.sqlite}"
               '';
 
@@ -100,7 +99,6 @@
               package = helpers.buildRustService {
                 src = ./.;
                 pname = "courses-web-api";
-                extraSources = [ "deployments/catalog.json" ];
                 version = "0.1.0";
                 buildArgs.cargoExtraArgs = "--locked --bin courses-web-api";
               };

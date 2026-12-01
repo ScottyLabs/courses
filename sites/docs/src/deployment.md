@@ -15,7 +15,8 @@ The revised configuration enables Kennel SQLite, uses its `DATABASE_PATH`, and s
 | `PORT`, `APP_URL`, `COMMIT_HASH` | Injected by Kennel; APP_URL must be the exact public origin |
 | `DATABASE_PATH` | Kennel SQLite resource; persistent per-service database |
 | `USER_DB_PATH` | Optional explicit personal database override |
-| `CATALOG_DIR` | Optional local/staged catalog directory override |
+| `CATALOG_DIR` | Optional explicit local catalog override; disables remote downloads and polling |
+| `CATALOG_MANIFEST_URL` | Optional HTTPS manifest override; defaults to the CDN `sqlite-releases/latest.json` |
 | `CATALOG_ENCRYPTION_KEY` | Dedicated base64-encoded 32-byte AES key in the deployment secret store |
 | `KEYCLOAK_URL`, `KEYCLOAK_REALM` | Trusted university identity issuer |
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Existing OIDC client |
@@ -23,7 +24,7 @@ The revised configuration enables Kennel SQLite, uses its `DATABASE_PATH`, and s
 | `PROJECT_ADMIN_GROUP` | Optional administrative group; never grants CMU membership |
 | `STATIC_DIR` | Set by the Nix package wrapper to the built Svelte site |
 
-The catalog encryption key is server-only. Do not put it in a Vite/build scope, Git, shell history or logs. The `catalog_publish` scope exposes only the key and CDN credentials to the publishing process. The key must be available to each environment consuming the pinned release. Provisioning new secrets requires an authorized operator.
+The catalog encryption key is server-only. Do not put it in a Vite/build scope, Git, shell history or logs. The `catalog_publish` scope exposes only the key and CDN credentials to the publishing process. The key must be available to each environment consuming the encrypted release. Provisioning new secrets requires an authorized operator.
 
 ## Publish a catalog from Forgejo
 
@@ -31,7 +32,7 @@ Provision the CDN settings and the deployment's matching `CATALOG_ENCRYPTION_KEY
 
 Dispatch **Scrape and Publish Catalog** in `courses` or `all` mode. The workflow builds the catalog from the Stellic course and program exports written by `courses-scraper`. It verifies public and member data and publishes the encrypted release. The workflow attaches only the release manifest as `catalog-release-manifest`.
 
-Download the artifact, review its `catalog.json`, and commit it as `deployments/catalog.json` to activate the release on the next deployment. The API and both browser downloads use the same pinned release.
+The publisher advances `sqlite-releases/latest.json` after all six artifact uploads succeed. Development and deployed APIs check that pointer on startup and every five minutes; a verified new generation is activated without a code commit or restart. Download the workflow manifest artifact for release records. Browser tabs pick up the new snapshot on reload.
 
 ## Manual release procedure
 
@@ -48,7 +49,7 @@ Download the artifact, review its `catalog.json`, and commit it as `deployments/
      -p openbao -P prod -S catalog_publish -- python scripts/publish_catalog.py --root data/catalog-next
    ```
 
-1. Review `deployments/catalog.json`. It pins immutable encrypted objects and hashes, not plaintext data or secrets. Commit the manifest together with code changes. The old release remains available for rollback.
+1. Review `deployments/catalog.json`, the local record of the published manifest. The same manifest is already active at `sqlite-releases/latest.json`; no commit is required to activate it. Old immutable releases remain available for rollback.
 
 1. Push to `main`, `staging`, or a pull request, and [kennel deploys it](https://docs.kennel.scottylabs.org/guides/deploying/). Do not force-push unrelated upstream changes.
 
@@ -56,7 +57,7 @@ Download the artifact, review its `catalog.json`, and commit it as `deployments/
 
 1. Run `python3 scripts/check_deployment.py https://cmu.courses` for anonymous health, latest-term data, restricted-route rejection and public catalog transport checks. Then perform a real CMU sign-in, save/reload a schedule, sign out, and confirm restricted data is unavailable.
 
-First startup installs the pinned encrypted catalog into a sibling `catalogs/<release-id>` directory under the persistent SQLite state directory. Download/decryption failure leaves no completed generation. Keep network transfer and installation within Kennel's startup grace period; if the release grows too large, move artifact installation into an infrastructure pre-start step rather than reporting health early.
+Startup fetches the latest remote manifest and installs its encrypted catalog into a sibling `catalogs/<release-id>` directory under the persistent SQLite state directory. Download/decryption failure leaves no completed generation. Background refresh failures retain the current generation; initial startup fails if the manifest is unavailable. Keep network transfer and installation within Kennel's startup grace period; if the release grows too large, move artifact installation into an infrastructure pre-start step rather than reporting health early.
 
 ## Backup and rollback
 
@@ -66,15 +67,15 @@ Back up the **personal database** using SQLite's online backup API. Copying only
 python3 scripts/backup_users.py /path/to/users.sqlite /private/backups/users-YYYYMMDD.sqlite
 ```
 
-Catalogs are reproducible and pinned; personal data is not. Keep the key with the approved secret-management system so catalog releases remain decryptable. Retain previous encrypted releases while any deployed commit references them.
+Catalog artifacts are immutable and reproducible; the latest manifest advances independently of application code. Keep the key with the approved secret-management system so catalog releases remain decryptable. Retain previous encrypted releases for rollback and in-flight requests.
 
-For application/catalog rollback, redeploy a known-good Git commit and its release manifest. **Do not restore an old personal database as an application rollback**: that would discard subsequent user writes. Current schema changes are additive; future destructive migrations require an explicit restore/forward-migration procedure.
+For application rollback, redeploy a known-good Git commit. For catalog rollback, restore a known-good manifest to `sqlite-releases/latest.json`, or set `CATALOG_MANIFEST_URL` to an immutable HTTPS copy of that manifest. **Do not restore an old personal database as an application rollback**: that would discard subsequent user writes. Current schema changes are additive; future destructive migrations require an explicit restore/forward-migration procedure.
 
 ## Diagnosing startup failure
 
 - "Read-only filesystem": verify `scottylabs.sqlite.enable`, `DATABASE_PATH`, and the service's persistent directory.
 - "Catalog key required" or authentication failure: verify the release key in the correct profile; never print it.
-- Checksum mismatch: verify the committed manifest and immutable CDN object. Do not skip verification.
+- Checksum mismatch: verify the remote manifest and immutable CDN object. Do not skip verification.
 - OIDC discovery failure: check issuer URL, realm, connectivity and certificates.
 - Login succeeds but `/api/me` returns 403: inspect the issuer's verified CMU email mapping, not project-group membership.
 - Anonymous API works but login/POST fails: confirm frontend/API are on the same origin and `APP_URL` matches it exactly.

@@ -25,14 +25,9 @@ Start with the [maintainer guide](sites/docs/src/maintaining.md), [feature matri
 
    From an existing checkout, pull the latest changes and run `collar dev shell` from the repository root. The shell also bundles Collar, so `nix develop` is available as a bootstrap option. OpenBao supplies the app's OIDC settings to members of the [CMU Courses team](https://git.cmu.dev/ScottyLabs/governance#joining-a-team). Use `collar auth login` for Forgejo access.
 
-1. Prepare the local catalog if `data/catalog/public.sqlite` and `data/catalog/member.sqlite` are absent. Place the Stellic scraper output under `exported/`, then run:
+1. Local development downloads the public and member catalogs from the S3-backed CDN using the latest release at `sqlite-releases/latest.json`. The API decrypts and verifies the files on startup, caches each generation under `data/private/catalogs/`, and checks for updates every five minutes. Server-side publishing updates all environments without a code change or restart. The development environment must supply `CATALOG_ENCRYPTION_KEY`; no scrape or S3 access credentials are needed for catalog downloads.
 
-   ```sh
-   cargo run --release -p courses-index -- --import-catalog exported
-   python3 scripts/verify_catalog.py
-   ```
-
-   The catalog and scraper exports are intentionally ignored by Git. The local API reads `data/catalog` directly; it does not need CDN or S3 credentials. It creates `data/private/users.sqlite` for local personal data. Keep that file out of Git and static assets. See [backend setup](sites/docs/src/api/sqlite-backend.md) and [data audit](sites/docs/src/api/data-audit.md).
+   The API creates `data/private/users.sqlite` for local personal data. Keep downloaded catalogs and personal data out of Git and static assets. To test a locally imported catalog instead, explicitly set `CATALOG_DIR` to its directory. If an existing shell still sets `CATALOG_DIR` automatically, run `unset CATALOG_DIR` and re-enter `collar dev shell`. See [backend setup](sites/docs/src/api/sqlite-backend.md) and [data audit](sites/docs/src/api/data-audit.md).
 
 1. Start PostgreSQL, the Ricochet OIDC callback relay, the browser API on port 3002 and the Svelte app on port 5173 from the repository root:
 

@@ -16,6 +16,16 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+pub async fn catalog_snapshot(
+    axum::extract::State(current): axum::extract::State<Arc<std::sync::RwLock<Backend>>>,
+    mut request: Request,
+    next: Next,
+) -> Response {
+    let backend = current.read().unwrap().clone();
+    request.extensions_mut().insert(backend);
+    next.run(request).await
+}
+
 type ApiResult = Result<Json<Value>, ApiError>;
 #[derive(Debug)]
 pub struct ApiError(pub(crate) StatusCode, pub(crate) String);

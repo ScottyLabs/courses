@@ -132,8 +132,15 @@ async fn build_app(oidc_config: OidcConfig) -> Result<Router> {
         .or_else(|_| std::env::var("DATABASE_PATH"))
         .unwrap_or_else(|_| "data/private/users.sqlite".into());
     let catalog_path = catalog_release::prepare(&user_path).await?;
-    let backend =
-        backend::Backend::open(catalog_path, user_path.into(), oidc_config.app_url.clone())?;
+    let backend = backend::Backend::open(
+        catalog_path,
+        user_path.clone().into(),
+        oidc_config.app_url.clone(),
+    )?;
+    backend
+        .ready()
+        .map_err(|e| anyhow!("Catalog not ready: {}", e.1))?;
+    let catalog_state = catalog_release::watch(backend, user_path);
     let session_store = MemoryStore::default();
     let session_layer = ServiceBuilder::new().layer(
         SessionManagerLayer::new(session_store)
@@ -276,7 +283,10 @@ async fn build_app(oidc_config: OidcConfig) -> Result<Router> {
         )
         .routes(routes!(logout))
         .layer(axum::middleware::from_fn(backend::guard))
-        .layer(Extension(backend))
+        .layer(axum::middleware::from_fn_with_state(
+            catalog_state,
+            backend::catalog_snapshot,
+        ))
         .layer(axum::extract::DefaultBodyLimit::max(128 * 1024))
         .layer(auth_layer)
         .layer(session_layer)

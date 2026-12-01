@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish encrypted catalogs and write a pinned manifest after every upload succeeds.
+"""Publish encrypted catalogs and advance the remote manifest after all uploads succeed.
 
 Requires boto3, cryptography and the catalog_publish secretspec scope.
 Only the six audience-separated catalog files are uploaded, never raw exports.
@@ -59,7 +59,15 @@ def publish(root):
             "plain_bytes": len(plain),
         }
         print(f"Published encrypted {name}: {len(encrypted):,} bytes")
-    Path("deployments/catalog.json").write_text(json.dumps(release, indent=2) + "\n")
+    manifest = json.dumps(release, indent=2) + "\n"
+    client.put_object(
+        Bucket=os.environ["CDN_S3_BUCKET"],
+        Key="sqlite-releases/latest.json",
+        Body=manifest.encode(),
+        ContentType="application/json",
+        CacheControl="no-store, max-age=0",
+    )
+    Path("deployments/catalog.json").write_text(manifest)
     print("Release manifest ready:", release["id"])
 
 

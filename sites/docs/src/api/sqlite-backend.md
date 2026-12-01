@@ -5,13 +5,15 @@ Implemented in `courses-web-api`; replaces the web app's DuckDB/custom-binary ca
 ## Run
 
 ```sh
-cargo run --locked --release -p courses-index -- --import-catalog exported
-python3 scripts/verify_catalog.py
-# Inside nix develop, which loads the OIDC environment:
-CATALOG_DIR=data/catalog USER_DB_PATH=data/private/users.sqlite cargo run -p courses-web-api
+# Inside collar dev shell, which loads the OIDC environment and catalog key:
+cargo run -p courses-web-api
 # In sites/web:
 deno task dev
 ```
+
+Development and deployments follow `https://cdn.scottylabs.org/courses/sqlite-releases/latest.json` by default. Set `CATALOG_MANIFEST_URL` to use another HTTPS release manifest. On first startup the API downloads, decrypts, and verifies all six artifacts, then caches the generation beside the user database under `catalogs/<release-id>/`. Startup checks the remote manifest and reuses cached files for the same release. Running backends check every five minutes, validate a complete new generation, and switch subsequent requests atomically. Failed refreshes retain the working generation; startup requires access to the remote manifest. Browser tabs receive the updated snapshot on reload. `CATALOG_ENCRYPTION_KEY` is required for an uncached release. S3 access credentials and a local scrape are not required to develop against an existing release.
+
+To work with your own scrape, run `cargo run --locked --release -p courses-index -- --import-catalog exported`, then `python3 scripts/verify_catalog.py`, and explicitly start the API with `CATALOG_DIR=data/catalog`. Leave `CATALOG_DIR` unset to use remote releases; older development shells may need `unset CATALOG_DIR` before re-entering the shell. Publishing with `scripts/publish_catalog.py` uploads the encrypted artifacts, then advances `sqlite-releases/latest.json` only after all six uploads succeed. It also writes `deployments/catalog.json` as a release record; a commit or application deployment is not needed to activate catalog updates.
 
 `APP_URL` must exactly match the browser origin (including port), e.g. `http://localhost:5173`. HTTPS enables Secure session cookies. OIDC still uses the configured Keycloak issuer/client and Ricochet relay. The issuer must supply `email` and `email_verified: true`; only `cmu.edu` and its subdomains are accepted. Project membership alone no longer grants access. Verify that the issuer's university identity mapping actually verifies email ownership before deployment. No development login bypass exists. Live CMU login was not exercised in this change.
 
