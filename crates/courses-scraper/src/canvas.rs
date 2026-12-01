@@ -1,5 +1,5 @@
-//! HTTP client for CMU's Canvas instance, scoped to what the syllabi pipeline needs (module walks over the Syllabus Registry course, plus file metadata fetches for downloadable attachments). Authentication is a user-generated
-//! API token passed as a bearer header.
+//! Canvas API client for syllabus registry discovery and download-link metadata.
+//! The token is used for API requests; document bytes are never downloaded.
 
 use anyhow::Result;
 use serde::Deserialize;
@@ -17,6 +17,7 @@ pub struct Module {
 
 #[derive(Debug, Deserialize, Clone)]
 pub struct ModuleItem {
+    pub id: u64,
     pub title: String,
     #[serde(rename = "type")]
     pub item_type: String,
@@ -28,8 +29,6 @@ pub struct ModuleItem {
 
 #[derive(Debug, Deserialize)]
 pub struct FileMeta {
-    pub display_name: String,
-    pub filename: String,
     pub url: String,
 }
 
@@ -123,10 +122,6 @@ impl Canvas {
 
     pub fn get_file_meta(&self, api_url: &str) -> Result<FileMeta> {
         self.get_json(api_url)
-    }
-
-    pub fn download_bytes(&self, url: &str) -> Result<Vec<u8>> {
-        Ok(self.get_with_retry(url, false)?.into_body().read_to_vec()?)
     }
 }
 

@@ -36,4 +36,8 @@ Publishing encrypts the six database artifacts under `s3://cdn-courses/sqlite-re
 
 Development and production check the remote manifest on startup and every five minutes. They verify/decrypt new releases and switch atomically; failed refreshes keep the working data. Existing browser tabs pick up new data on reload. Member downloads require verified CMU sign-in. Personal user databases are never uploaded.
 
-The SQLite importer currently reads Stellic course, section and program exports. It does not import the FCE CSV, LDAP output or downloaded syllabi; those remain separate inputs to older code paths.
+The importer reads Stellic course/section/program exports and Canvas URL records from `exported/syllabi/`. Member course records retain all syllabus URLs; term records select that term's links, and section records select matching section links. Original summer-II registry labels are preserved while matching the catalog's summer term. Links without matching section metadata stay available at course/term level. The member-only `catalog_syllabi` table retains all links, including those without matching course metadata.
+
+Only URLs are stored; downloads come from CMU Canvas. The public database excludes them. Older `.url` page exports also work; old local PDF/DOC files are ignored. Run [syllabus scraping](../courses-scraper/running.md#syllabus-links) before indexing to populate links. Missing exports produce zero syllabus links in `report.json`.
+
+FCE CSVs and LDAP output are not yet imported.

@@ -5,4 +5,6 @@ CREATE TABLE catalog_courses(term_id TEXT,code TEXT,name TEXT,description TEXT,d
 CREATE TABLE catalog_instructors(id TEXT PRIMARY KEY,name TEXT,department TEXT,payload_json TEXT);
 CREATE TABLE catalog_geneds(id TEXT PRIMARY KEY,payload_json TEXT);
 CREATE TABLE programs(id TEXT PRIMARY KEY,name TEXT,payload_json TEXT);
+CREATE TABLE catalog_syllabi(course_code TEXT,term_id TEXT,registry_term TEXT,section TEXT,url TEXT,payload_json TEXT,PRIMARY KEY(course_code,registry_term,section,url));
+CREATE INDEX syllabus_course_term ON catalog_syllabi(course_code,term_id);
 CREATE INDEX course_department ON catalog_courses(term_id,department);

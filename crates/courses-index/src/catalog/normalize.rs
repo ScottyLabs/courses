@@ -367,6 +367,7 @@ pub(super) fn load(source: &Path) -> Result<Catalog> {
         }
     }
     Ok(Catalog {
+        syllabi: Vec::new(),
         audit,
         terms: ordered_terms
             .into_iter()

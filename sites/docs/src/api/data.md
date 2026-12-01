@@ -1,13 +1,13 @@
 # Catalog data
 
-The active SQLite pipeline reads Stellic exports from `exported/<AndrewID>/courses_history/` and `programs/`. See [scraping](../courses-scraper/running.md) and [indexing/publishing](../courses-index/distribution.md) for commands.
+The active SQLite pipeline reads Stellic exports from `exported/<AndrewID>/courses_history/` and `programs/`, plus Canvas link records under `exported/syllabi/`. See [scraping](../courses-scraper/running.md) and [indexing/publishing](../courses-index/distribution.md) for commands.
 
 ## Contents
 
 | Artifact | Contents |
 | -- | -- |
 | `public.sqlite` | Full course history, prerequisites, units, gen eds and weekly meeting times |
-| `member.sqlite` | Full history plus instructor identities, meeting locations and available Stellic program trees |
+| `member.sqlite` | Full history plus instructor identities, meeting locations and available Stellic program trees and syllabus URLs |
 | `*-browser.sqlite` | Default course rows and three newest terms; no program bodies |
 | `*-browser.sqlite.gz` | Compressed browser downloads |
 | `report.json` | Counts, terms, date ranges and warnings |
@@ -15,7 +15,7 @@ The active SQLite pipeline reads Stellic exports from `exported/<AndrewID>/cours
 
 The importer uses an allowlist. Public data excludes instructor identities, FCEs, syllabi, meeting locations and Stellic program trees. Personal schedules and profiles live in a separate server database.
 
-The current SQLite importer does not consume FCE CSVs, LDAP output, downloaded syllabi, CourseWeave snapshots or the older legacy catalogs. A successful build does not imply those datasets are present. Missing program exports produce an empty program catalog. File modification times are not verified scrape dates.
+Syllabus URLs retain their original term and section and link directly to CMU Canvas. Documents are neither embedded in SQLite nor hosted on S3. The current SQLite importer does not consume FCE CSVs, LDAP output, old downloaded syllabus files, CourseWeave snapshots or the older legacy catalogs. A successful build does not imply those datasets are present. Missing program exports produce an empty program catalog. File modification times are not verified scrape dates.
 
 ## Storage and access
 

@@ -13,6 +13,7 @@ use sha2::{Digest, Sha256};
 use walkdir::WalkDir;
 
 mod normalize;
+mod syllabi;
 struct Catalog {
     audit: normalize::Audit,
     terms: Vec<String>,
@@ -20,10 +21,37 @@ struct Catalog {
     instructors: Vec<Value>,
     member_programs: Vec<Value>,
     geneds: Vec<Value>,
+    syllabi: Vec<Value>,
 }
 
 pub fn build(source: &Path, output: &Path) -> Result<()> {
-    let catalog = normalize::load(source)?;
+    let mut catalog = normalize::load(source)?;
+    catalog.syllabi = syllabi::load(source, &mut catalog.courses)?;
+    // Link-only history can include terms absent from the course metadata.
+    for course in &catalog.courses {
+        for term in course["offered_terms"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+        {
+            if !catalog.terms.iter().any(|existing| existing == term) {
+                catalog.terms.push(term.into());
+            }
+        }
+    }
+    catalog.terms.sort_by_key(|term| {
+        let season = match term.as_bytes()[0] {
+            b'F' => 3,
+            b'M' => 2,
+            _ => 1,
+        };
+        std::cmp::Reverse((term[1..].parse::<u8>().unwrap_or(0), season))
+    });
+    tracing::info!(
+        syllabus_links = catalog.syllabi.len(),
+        "Imported CMU syllabus URLs"
+    );
     fs::create_dir_all(output)?;
     for audience in ["public", "member"] {
         write_audience(&catalog, output, audience)
@@ -101,6 +129,7 @@ fn write_report(catalog: &Catalog, source: &Path, output: &Path) -> Result<()> {
         "instructors": catalog.instructors.len(), "gened_categories": catalog.geneds.len(),
         "program_audits": catalog.member_programs.len(),
         "programs": programs.len(),
+        "syllabus_links": catalog.syllabi.len(),
         "section_dates": [audit.section_dates.first(), audit.section_dates.last()],
         "offering_years": [audit.offering_years.first(), audit.offering_years.last()],
         "terms": catalog.terms,
@@ -172,6 +201,7 @@ fn write_audience(catalog: &Catalog, output: &Path, audience: &str) -> Result<()
             let sections = row
                 .remove("sections_by_term")
                 .context("missing section data")?;
+            let syllabi = row.remove("syllabi").unwrap_or_else(|| json!([]));
             if !member {
                 for key in ["fce", "instructors", "syllabi"] {
                     row.remove(key);
@@ -179,6 +209,29 @@ fn write_audience(catalog: &Catalog, output: &Path, audience: &str) -> Result<()
             }
             for term in std::iter::once("").chain(terms) {
                 let mut selected = sections[term].as_array().cloned().unwrap_or_default();
+                if member {
+                    let links: Vec<_> = syllabi
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter(|link| term.is_empty() || link["term_id"] == term)
+                        .cloned()
+                        .collect();
+                    for section in &mut selected {
+                        section["syllabi"] = json!(
+                            links
+                                .iter()
+                                .filter(|link| {
+                                    link["section"] == ""
+                                        || link["section"] == section["label"]
+                                        || link["section"] == section["id"]
+                                })
+                                .cloned()
+                                .collect::<Vec<_>>()
+                        );
+                    }
+                    row.insert("syllabi".into(), json!(links));
+                }
                 if !member {
                     for section in &mut selected {
                         section["instructors"] = json!([]);
@@ -216,6 +269,19 @@ fn write_audience(catalog: &Catalog, output: &Path, audience: &str) -> Result<()
         }
     }
     if member {
+        for link in &catalog.syllabi {
+            tx.execute(
+                "INSERT INTO catalog_syllabi VALUES(?,?,?,?,?,?)",
+                params![
+                    link["course_code"].as_str(),
+                    link["term_id"].as_str(),
+                    link["term"].as_str(),
+                    link["section"].as_str(),
+                    link["url"].as_str(),
+                    link.to_string(),
+                ],
+            )?;
+        }
         for instructor in &catalog.instructors {
             tx.execute(
                 "INSERT INTO catalog_instructors VALUES(?,?,?,?)",

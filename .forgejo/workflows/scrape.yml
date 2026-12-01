@@ -55,8 +55,10 @@ jobs:
           path: deployments/catalog.json
           if-no-files-found: error
 
-      - name: Upload syllabi to garage
-        run: |
-          if [ -d exported/syllabi ]; then
-            nix develop --command cdn-s3 sync exported/syllabi/ s3://cdn-courses/syllabi/
-          fi
+      - name: Attach syllabus link export
+        if: inputs.mode == 'syllabi'
+        uses: https://data.forgejo.org/actions/upload-artifact@v3
+        with:
+          name: syllabus-links
+          path: exported/syllabi
+          if-no-files-found: error

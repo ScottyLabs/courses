@@ -209,9 +209,6 @@ fn scrape_syllabi(
     syllabi_dir: &std::path::Path,
     pool: &rayon::ThreadPool,
 ) -> Result<()> {
-    let existing = syllabi::load_existing_keys()?;
-    info!(existing = existing.len(), "listed CDN syllabi");
-
     let tasks = pool.install(|| syllabi::build_tasks(canvas))?;
 
     let total = tasks.len();
@@ -222,8 +219,7 @@ fn scrape_syllabi(
 
     pool.install(|| {
         tasks.into_par_iter().for_each(|task| {
-            let result =
-                syllabi::save_task(canvas, syllabi_dir, &task, args.incremental, &existing);
+            let result = syllabi::save_task(canvas, syllabi_dir, &task, args.incremental);
             let n = done.fetch_add(1, Ordering::Relaxed) + 1;
 
             if let Err(e) = result {
@@ -246,6 +242,10 @@ fn scrape_syllabi(
         done = done.load(Ordering::Relaxed),
         failed = failed.load(Ordering::Relaxed),
         "syllabi complete"
+    );
+    anyhow::ensure!(
+        failed.load(Ordering::Relaxed) == 0,
+        "Syllabus link collection is incomplete"
     );
     Ok(())
 }

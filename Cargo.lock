@@ -1003,14 +1003,12 @@ name = "courses-scraper"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "aws-sdk-s3",
  "clap",
  "csv",
  "ldap3",
  "rayon",
  "serde",
  "serde_json",
- "tokio",
  "tracing",
  "tracing-subscriber",
  "ureq",

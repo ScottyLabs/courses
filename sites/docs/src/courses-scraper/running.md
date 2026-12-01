@@ -27,8 +27,19 @@ Use the same command with a different `--mode`:
 | Mode | Additional requirements | Output under `exported/` |
 | -- | -- | -- |
 | `programs` | Stellic cookie | `<AndrewID>/programs/` |
-| `syllabi` | Stellic cookie, `CANVAS_TOKEN`, CDN credentials | `syllabi/` |
+| `syllabi` | Stellic cookie, `CANVAS_TOKEN` | `syllabi/` (URL records only) |
 | `ldap` | Existing course exports, `CMU_LDAP_PASSWORD`; no Stellic login | `ldap.json` |
 | `all` | Course, program and syllabus requirements; LDAP is optional | All of the above |
 
 Scraping writes local exports. [Indexing and publishing](../courses-index/distribution.md) builds and uploads the public/member databases. The Forgejo **Scrape and Publish Catalog** workflow publishes databases for `courses` and `all`; it is currently manually dispatched, not scheduled.
+
+## Syllabus links
+
+```sh
+RUSTC_WRAPPER= cargo run --release -p courses-scraper -- \
+  --mode syllabi --concurrency 4 --cookie-file data/private/stellic-cookie.txt
+```
+
+Set `CANVAS_TOKEN` before running. This reads the Canvas Syllabus Registry and file metadata. It saves CMU download/page URLs with course, term and section under `exported/syllabi/`; it never downloads documents or uploads them to S3. `--incremental` skips existing URL records. Full runs refresh the links. Canvas may require the downloader to sign in.
+
+Run the indexer against the same `exported/` root to include these records. For CI, `all` collects courses and links before publishing; `syllabi` alone produces a downloadable link-export artifact.

@@ -7,6 +7,36 @@ import hashlib
 import json
 import pathlib
 import sqlite3
+from urllib.parse import urlsplit
+
+
+def check_course(course, term, public):
+    if public:
+        assert not {"fce", "instructors", "syllabi"} & course.keys()
+    links = course.get("syllabi", [])
+    for link in links:
+        url = urlsplit(link["url"])
+        assert url.scheme == "https" and url.netloc == "canvas.cmu.edu"
+        assert not term or link["term_id"] == term
+    for section in course.get("sections", []):
+        if public:
+            assert not section["instructors"]
+            assert "syllabi" not in section
+            assert all("location" not in m for m in section["meetings"])
+        for link in section.get("syllabi", []):
+            assert link in links
+            assert link["section"] in ("", section.get("label"), section["id"])
+
+
+def check_syllabus_table(db, expected):
+    assert db.execute("SELECT count(*) FROM catalog_syllabi").fetchone()[0] == expected
+    for code, term, registry, section, url, raw in db.execute("SELECT * FROM catalog_syllabi"):
+        link = json.loads(raw)
+        assert (code, term, registry, section, url) == (
+            link["course_code"], link["term_id"], link["term"], link["section"], link["url"]
+        )
+        check_course({"syllabi": [link]}, term, False)
+
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--root", type=pathlib.Path, default=pathlib.Path("data/catalog"))
@@ -26,14 +56,14 @@ for audience in ["public", "member"]:
         c = json.loads(raw)
         if term:
             assert term in c["offered_terms"]
-        if audience == "public":
-            assert not {"fce", "instructors", "syllabi"} & c.keys()
-            for section in c["sections"]:
-                assert not section["instructors"]
-                assert all("location" not in m for m in section["meetings"])
+        check_course(c, term, audience == "public")
     if audience == "public":
         assert db.execute("SELECT count(*) FROM catalog_instructors").fetchone()[0] == 0
         assert db.execute("SELECT count(*) FROM programs").fetchone()[0] == 0
+        if "syllabus_links" in report:
+            assert db.execute("SELECT count(*) FROM catalog_syllabi").fetchone()[0] == 0
+    if "syllabus_links" in report:
+        check_syllabus_table(db, report["syllabus_links"] if audience == "member" else 0)
     browser_path = root / f"{audience}-browser.sqlite"
     with sqlite3.connect(browser_path) as browser:
         assert browser.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
@@ -50,6 +80,11 @@ for audience in ["public", "member"]:
             assert browser.execute(query, (term,)).fetchone() == db.execute(
                 query, (term,)
             ).fetchone()
+        if "syllabus_links" in report:
+            expected_links = report["syllabus_links"] if audience == "member" else 0
+            check_syllabus_table(browser, expected_links)
+        for term, raw in browser.execute("SELECT term_id,payload_json FROM catalog_courses"):
+            check_course(json.loads(raw), term, audience == "public")
         assert browser.execute("SELECT count(*) FROM programs").fetchone()[0] == 0
     with browser_path.open("rb") as plain, gzip.open(
         browser_path.with_suffix(".sqlite.gz"), "rb"
