@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use walkdir::WalkDir;
 
+mod departments;
 mod normalize;
 mod pagerank;
 mod search;
@@ -29,6 +30,10 @@ struct Catalog {
 
 pub fn build(source: &Path, output: &Path) -> Result<()> {
     let mut catalog = normalize::load(source)?;
+    catalog
+        .audit
+        .warnings
+        .extend(departments::apply(&mut catalog.courses));
     catalog.pagerank = pagerank::compute(&mut catalog.courses);
     if catalog.pagerank.n_nodes > 1 && catalog.pagerank.n_edges == 0 {
         let warning = "No known prerequisite edges found; PageRank is uniform. Check prerequisite exports before using it for ranking.";
