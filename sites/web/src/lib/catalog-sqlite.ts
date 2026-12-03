@@ -17,7 +17,7 @@ export type {
 const accessMessages = {
   "sign-in-required": "Sign in with CMU to view this catalog data.",
   "session-unconfirmed": "Your sign-in status could not be confirmed.",
-  "cmu-access-required": "This catalog data requires verified CMU access.",
+  "cmu-access-required": "Your CMU sign-in needs refreshing to access this catalog data.",
   "member-catalog-unavailable": "The CMU member catalog is unavailable.",
 };
 

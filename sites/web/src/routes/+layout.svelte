@@ -10,13 +10,17 @@
 	$effect(() => {
 		const disposeCatalogs = preloadCatalogs();
 		void refreshSession();
-		function recheckOnReturn(event: PageTransitionEvent) {
-			if (event.persisted) void refreshSession();
+		function recheckOnReturn() {
+			if (document.visibilityState === 'visible') void refreshSession();
 		}
 		window.addEventListener('pageshow', recheckOnReturn);
+		window.addEventListener('focus', recheckOnReturn);
+		document.addEventListener('visibilitychange', recheckOnReturn);
 		return () => {
 			disposeCatalogs();
 			window.removeEventListener('pageshow', recheckOnReturn);
+			window.removeEventListener('focus', recheckOnReturn);
+			document.removeEventListener('visibilitychange', recheckOnReturn);
 		};
 	});
 </script>

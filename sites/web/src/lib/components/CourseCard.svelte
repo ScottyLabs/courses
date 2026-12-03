@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Hash, Clock, SquareArrowOutUpRight } from '@lucide/svelte';
+	import { canAccessMemberData } from '$lib/session';
 
 	let { code, name, department, units, hoursPerWeek }: {
 		code: string;
@@ -25,12 +26,14 @@
 				<Hash class="size-5 shrink-0" />
 				<span class="font-semibold text-fg-black">{units} units</span>
 			</div>
-			{#if hoursPerWeek !== undefined}
+			{#if hoursPerWeek !== undefined && $canAccessMemberData}
 				<div class="h-5 border-l border-border"></div>
 				<div class="flex items-center gap-1">
 					<Clock class="size-5 shrink-0" />
 					<span class="font-semibold text-fg-black">{hoursPerWeek} hrs/week</span>
 				</div>
+			{:else if hoursPerWeek !== undefined}
+				<span class="text-xs text-fg-gray">Sign in with CMU to view FCE workload.</span>
 			{/if}
 		</div>
 	</div>
