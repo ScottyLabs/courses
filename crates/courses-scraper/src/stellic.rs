@@ -1,7 +1,7 @@
 //! HTTP client for CMU's Stellic deployment, a browser-only app behind
 //! Shibboleth that needs a pasted `Cookie:` header plus CSRF header on every request and strips an XSSI prefix off every JSON response before parsing.
 //! The endpoints it wraps are the ones the scraper actually uses (`getstudentprofile`, `getcourseinfo`, `getcoursesections`, `getprograms`,
-//! `getauditversions`, `getauditinfo`).
+//! `getauditversions`, `getauditinfo`, `course_prereqs`).
 //!
 //! First-run auth goes through `login`, which verifies the cookie by fetching the profile and stashes it for reuse; there is no refresh flow, so a stale cookie re-prompts.
 
@@ -212,24 +212,28 @@ impl Stellic {
     }
 
     pub fn save_info(&self, course: &str, incremental: bool) -> Result<()> {
-        if incremental
-            && self
-                .out_dir
-                .join(course.replace('-', ""))
-                .join("info.json")
-                .exists()
-        {
-            return Ok(());
-        }
-
-        let body = self.get(&format!(
-            "{BASE}/catalog/getcourseinfo/?campus_id=1&course_code={course}&physical_year=2026"
-        ))?;
-
-        let mut json: serde_json::Value = serde_json::from_str(strip_xssi(&body))?;
+        let cached = self.out_dir.join(course.replace('-', "")).join("info.json");
+        let mut json: serde_json::Value = if incremental && cached.exists() {
+            serde_json::from_str(&fs::read_to_string(cached)?)?
+        } else {
+            let body = self.get(&format!(
+                "{BASE}/catalog/getcourseinfo/?campus_id=1&course_code={course}&physical_year=2026"
+            ))?;
+            serde_json::from_str(strip_xssi(&body))?
+        };
         if json.get("success").and_then(|s| s.as_bool()) == Some(false) {
             return Ok(());
         }
+        if incremental && crate::prerequisites::is_current(&json) {
+            return Ok(());
+        }
+        // The current prerequisite engine no longer populates getcourseinfo.prereqs.
+        // Omit plan/student parameters so the response contains academic rules only.
+        let body = self.get(&format!(
+            "{BASE}/planner/course_prereqs/?course_code={course}"
+        ))?;
+        let response: serde_json::Value = serde_json::from_str(strip_xssi(&body))?;
+        crate::prerequisites::merge(&mut json, &response)?;
 
         if let Some(obj) = json.as_object_mut() {
             // This is personal information
@@ -372,4 +376,44 @@ fn obtain_cookie() -> Result<String> {
         anyhow::bail!("empty cookie");
     }
     Ok(cookie)
+}
+
+#[cfg(test)]
+mod prerequisite_tests {
+    use super::*;
+
+    #[test]
+    #[ignore = "requires a live Stellic cookie file and a temporary export root"]
+    fn live_prerequisite_collection() {
+        let cookie_path = std::env::var("STELLIC_TEST_COOKIE_FILE").unwrap();
+        let export_root = PathBuf::from(std::env::var("STELLIC_TEST_EXPORT_ROOT").unwrap());
+        let cookie = fs::read_to_string(cookie_path).unwrap();
+        let (stellic, _) = Stellic::login(Some(cookie.trim().into()), &export_root, 1).unwrap();
+        for code in ["15-112", "15-122", "21-127"] {
+            stellic.save_info(code, false).unwrap();
+            let path = stellic
+                .out_dir
+                .join(code.replace('-', ""))
+                .join("info.json");
+            let mut course: serde_json::Value =
+                serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+            assert!(crate::prerequisites::is_current(&course));
+            assert!(course.get("student_context").is_none());
+            if code == "15-122" {
+                assert!(
+                    course["prereqs"]["course_codes"]
+                        .as_array()
+                        .unwrap()
+                        .contains(&serde_json::json!("15-112"))
+                );
+                // Simulate a pre-upgrade export and verify incremental backfill.
+                course["prereqs"].as_object_mut().unwrap().remove("source");
+                fs::write(&path, course.to_string()).unwrap();
+                stellic.save_info(code, true).unwrap();
+                let course: serde_json::Value =
+                    serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+                assert!(crate::prerequisites::is_current(&course));
+            }
+        }
+    }
 }

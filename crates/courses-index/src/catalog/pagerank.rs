@@ -4,12 +4,28 @@ use serde_json::{Value, json};
 use crate::load::pagerank::{PageRankResult, prerequisite_scores};
 
 pub(super) fn compute(courses: &mut [Value]) -> PageRankResult {
-    let (scores, result) = prerequisite_scores(courses.iter().map(|course| {
-        (
-            course["code"].as_str().expect("normalized course code"),
-            course["prerequisites"].as_str().unwrap_or(""),
-        )
-    }));
+    let dependencies: Vec<String> = courses
+        .iter()
+        .map(|course| {
+            if let Some(codes) = course["prerequisite_codes"].as_array() {
+                codes
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            } else {
+                course["prerequisites"].as_str().unwrap_or("").to_owned()
+            }
+        })
+        .collect();
+    let (scores, result) = prerequisite_scores(courses.iter().zip(&dependencies).map(
+        |(course, dependencies)| {
+            (
+                course["code"].as_str().expect("normalized course code"),
+                dependencies.as_str(),
+            )
+        },
+    ));
     for (course, score) in courses.iter_mut().zip(scores) {
         course["pagerank"] = json!(score);
     }
@@ -46,6 +62,8 @@ mod tests {
                     "code": code, "name": code, "units": 12,
                     "prereqs": if code == "15-200" {
                         json!({"text": "", "raw_pre_req": prerequisites})
+                    } else if code == "15-300" {
+                        json!({"text": "15-200 and placement equivalent to 21-100", "course_codes": ["15-200"]})
                     } else { json!({"text": prerequisites}) },
                     "co_reqs": [{"code": "21-100"}],
                     "offerings": [{"semesters": [

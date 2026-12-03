@@ -7,6 +7,7 @@
 mod canvas;
 mod discovery;
 mod ldap;
+mod prerequisites;
 mod requirements;
 mod stellic;
 mod syllabi;

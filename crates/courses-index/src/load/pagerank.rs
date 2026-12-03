@@ -1,6 +1,4 @@
-//! Build the prereq graph from each course's `prereqs_text`, run PageRank over it, and write the resulting score back to `Course.pagerank`. The text is parsed with a simple `\d{2}-\d{3}` scan rather than walking the
-//! Stellic `req_obj` tree. Logical AND/OR structure does not affect rank flow:
-//! each distinct known prerequisite is one edge.
+//! Compute PageRank from explicit prerequisite course codes, falling back to course codes in legacy prerequisite text. AND/OR alternatives each contribute one distinct edge; co-requisites and exclusions do not contribute edges.
 //!
 //! Each prereq reference inside course C's text adds an edge `C -> A` so rank flows from C toward its prereqs. A course referenced as a prereq by many downstream courses accumulates rank, which is the popularity and centrality signal we want as a tiebreaker for relevance.
 
@@ -26,12 +24,21 @@ pub struct PageRankResult {
 }
 
 pub fn compute_pagerank(courses: &mut [Course]) -> PageRankResult {
-    let (scores, result) = prerequisite_scores(courses.iter().map(|course| {
-        (
-            course.code.as_str(),
-            course.prereqs_text.as_deref().unwrap_or(""),
-        )
-    }));
+    let dependencies: Vec<_> = courses
+        .iter()
+        .map(|course| {
+            course.prereq_codes.as_ref().map_or_else(
+                || course.prereqs_text.clone().unwrap_or_default(),
+                |codes| codes.join(" "),
+            )
+        })
+        .collect();
+    let (scores, result) = prerequisite_scores(
+        courses
+            .iter()
+            .zip(&dependencies)
+            .map(|(course, dependencies)| (course.code.as_str(), dependencies.as_str())),
+    );
     for (course, score) in courses.iter_mut().zip(scores) {
         course.pagerank = score;
     }

@@ -305,6 +305,8 @@ pub(super) fn load(source: &Path) -> Result<Catalog> {
             "department": department(&code), "level": level(&code),
             "offered_terms": terms, "gened_tags": tags,
             "prerequisites": prerequisites,
+            "prerequisite_codes": row["prereqs"]["course_codes"],
+            "prerequisite_tree": row["prereqs"]["tree"],
             "corequisites": requirements("co_reqs"), "antirequisites": requirements("anti_reqs"), "instructors": names,
         }));
     }
