@@ -13,6 +13,7 @@ use sha2::{Digest, Sha256};
 use walkdir::WalkDir;
 
 mod normalize;
+mod pagerank;
 mod syllabi;
 struct Catalog {
     audit: normalize::Audit,
@@ -22,10 +23,17 @@ struct Catalog {
     member_programs: Vec<Value>,
     geneds: Vec<Value>,
     syllabi: Vec<Value>,
+    pagerank: crate::load::pagerank::PageRankResult,
 }
 
 pub fn build(source: &Path, output: &Path) -> Result<()> {
     let mut catalog = normalize::load(source)?;
+    catalog.pagerank = pagerank::compute(&mut catalog.courses);
+    if catalog.pagerank.n_nodes > 1 && catalog.pagerank.n_edges == 0 {
+        let warning = "No known prerequisite edges found; PageRank is uniform. Check prerequisite exports before using it for ranking.";
+        tracing::warn!("{warning}");
+        catalog.audit.warnings.push(warning.into());
+    }
     catalog.syllabi = syllabi::load(source, &mut catalog.courses)?;
     // Link-only history can include terms absent from the course metadata.
     for course in &catalog.courses {
@@ -130,6 +138,7 @@ fn write_report(catalog: &Catalog, source: &Path, output: &Path) -> Result<()> {
         "program_audits": catalog.member_programs.len(),
         "programs": programs.len(),
         "syllabus_links": catalog.syllabi.len(),
+        "pagerank": catalog.pagerank,
         "section_dates": [audit.section_dates.first(), audit.section_dates.last()],
         "offering_years": [audit.offering_years.first(), audit.offering_years.last()],
         "terms": catalog.terms,
@@ -179,7 +188,7 @@ fn write_audience(catalog: &Catalog, output: &Path, audience: &str) -> Result<()
     }
 
     {
-        let mut insert = tx.prepare("INSERT INTO catalog_courses VALUES(?,?,?,?,?,?,?,?,?,?)")?;
+        let mut insert = tx.prepare("INSERT INTO catalog_courses (term_id,code,name,description,department,level,units,offered_in,overall_course,pagerank,payload_json) VALUES(?,?,?,?,?,?,?,?,?,?,?)")?;
         for course in &catalog.courses {
             let terms: BTreeSet<&str> = course["offered_terms"]
                 .as_array()
@@ -264,6 +273,9 @@ fn write_audience(catalog: &Catalog, output: &Path, audience: &str) -> Result<()
                     seasons,
                     row.get("fce")
                         .and_then(|fce| fce["overall_course"].as_f64()),
+                    course["pagerank"]
+                        .as_f64()
+                        .context("missing course PageRank")?,
                     serde_json::to_string(&row)?,
                 ])?;
             }

@@ -5,6 +5,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import math
 import pathlib
 import sqlite3
 from urllib.parse import urlsplit
@@ -38,14 +39,29 @@ def check_syllabus_table(db, expected):
         check_course({"syllabi": [link]}, term, False)
 
 
+def check_pagerank(db, expected=None):
+    scores = dict(db.execute("SELECT code,pagerank FROM catalog_courses WHERE term_id=''"))
+    assert scores and all(math.isfinite(score) and 0 < score <= 1 for score in scores.values())
+    assert math.isclose(sum(scores.values()), 1.0, abs_tol=1e-5)
+    if expected is not None:
+        assert scores == expected
+    for code, score, raw in db.execute("SELECT code,pagerank,payload_json FROM catalog_courses"):
+        assert score == scores[code] == json.loads(raw)["pagerank"]
+    return scores
+
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--root", type=pathlib.Path, default=pathlib.Path("data/catalog"))
 root = parser.parse_args().root
 report = json.loads((root / "report.json").read_text())
 assert report["courses"] > 0 and report["terms"]
+pagerank_scores = None
 for audience in ["public", "member"]:
     db = sqlite3.connect(root / f"{audience}.sqlite")
     assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    if "pagerank" in report:
+        assert report["pagerank"]["n_nodes"] == report["courses"]
+        pagerank_scores = check_pagerank(db, pagerank_scores)
     assert (
         db.execute("SELECT count(*) FROM catalog_courses WHERE term_id=''").fetchone()[
             0
@@ -67,6 +83,8 @@ for audience in ["public", "member"]:
     browser_path = root / f"{audience}-browser.sqlite"
     with sqlite3.connect(browser_path) as browser:
         assert browser.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        if "pagerank" in report:
+            check_pagerank(browser, pagerank_scores)
         expected = {"", *report["terms"][:3]}
         covered = {
             term

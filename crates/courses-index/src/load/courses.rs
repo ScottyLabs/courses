@@ -80,6 +80,8 @@ struct Skill {
 struct Prereqs {
     #[serde(default)]
     text: Option<String>,
+    #[serde(default)]
+    raw_pre_req: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -279,7 +281,10 @@ fn assemble(info: InfoJson, code: String, dept: String, course_num: u32) -> Cour
         .collect();
     let skills: Vec<Arc<str>> = info.skills.into_iter().map(|s| Arc::from(s.name)).collect();
 
-    let prereqs_text = info.prereqs.and_then(|p| p.text).filter(|s| !s.is_empty());
+    let prereqs_text = info
+        .prereqs
+        .and_then(|p| p.text.filter(|s| !s.trim().is_empty()).or(p.raw_pre_req))
+        .filter(|s| !s.trim().is_empty());
 
     let coreq_codes = info
         .co_reqs

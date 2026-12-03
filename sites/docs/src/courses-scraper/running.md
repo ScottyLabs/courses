@@ -8,8 +8,10 @@ Sign in to Stellic and save the Cookie request-header value in `data/private/ste
 
 ```sh
 RUSTC_WRAPPER= cargo run --release -p courses-scraper -- \
-  --mode courses --concurrency 1 --cookie-file data/private/stellic-cookie.txt
+  --mode courses --concurrency 12 --cookie-file data/private/stellic-cookie.txt
 ```
+
+`--concurrency 12` uses a pool of up to 12 worker threads and bounds concurrent requests; it does not reserve 12 physical CPU cores. Reduce it if Stellic rate-limits requests.
 
 Output goes to `exported/<AndrewID>/courses_history/`. `--export-root PATH` changes the root. Course discovery uses `data/fces.csv` and the public Schedule of Classes.
 
