@@ -1,3 +1,7 @@
 {
-  "exclude": ["sites/web", "sites/docs", "sites/docs-migrating-wip", ".scottylabs"]
+  "exclude": ["sites/docs", "sites/docs-migrating-wip", ".scottylabs"],
+  "nodeModulesDir": "none",
+  "imports": {
+    "svelte/store": "npm:svelte@5.53.12/store"
+  }
 }

@@ -1,3 +1,5 @@
+import { createSearchReader } from "./catalog-search.ts";
+
 type Query = (sql: string, bind: (string | number)[]) => Promise<unknown[]>;
 
 export type CatalogPageOptions = {
@@ -230,8 +232,9 @@ function instructors(queryMember: Query, options: InstructorPageOptions) {
   );
 }
 
-export function createCatalogReader(queryPublic: Query, queryMember: Query) {
+export function createCatalogReader(queryPublic: Query, queryMember: Query, searchSql = "") {
   return {
+    ...createSearchReader(queryPublic, queryMember, searchSql),
     listCourses: async (options: CoursePageOptions = {}) => {
       const page = await courses(queryPublic, queryMember, options).page();
       return page;

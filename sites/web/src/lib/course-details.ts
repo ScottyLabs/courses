@@ -1,6 +1,6 @@
-import type { PreviewCourse } from "./search-preview";
+import type { CourseSummary } from "./search.ts";
 
-type Details = Omit<PreviewCourse, "id">;
+type Details = Omit<CourseSummary, "id">;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -38,7 +38,20 @@ export function decodeCourseDetails(value: unknown, member: boolean): Details {
     hoursPerWeek: number(fce.hrs_per_week),
     overallCourse: number(fce.overall_course),
     instructors: member ? strings(course.instructors) : [],
-    locations: [...new Set(sections.flatMap((section) => strings(section.locations)))],
+    locations: [
+      ...new Set(
+        sections.flatMap((section) =>
+          strings(section.locations).concat(
+            Array.isArray(section.meetings)
+              ? section.meetings
+                  .map(record)
+                  .map((meeting) => meeting.location)
+                  .filter((location): location is string => typeof location === "string")
+              : [],
+          ),
+        ),
+      ),
+    ],
   };
 }
 

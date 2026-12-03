@@ -1,0 +1,57 @@
+import { decodeSearchPage, searchRequest } from "./search.ts";
+import type { FilterChoices, SearchOptions } from "./search.ts";
+
+type Query = (sql: string, bind: (string | number)[]) => Promise<unknown[]>;
+function decodeChoices(rows: unknown[]): FilterChoices["departments"] {
+  return rows.map((row) => {
+    if (
+      typeof row !== "object" ||
+      row === null ||
+      !("id" in row) ||
+      typeof row.id !== "string" ||
+      !("name" in row) ||
+      typeof row.name !== "string"
+    )
+      throw new TypeError("Invalid filter choices.");
+    return { id: row.id, name: row.name };
+  });
+}
+export function createSearchReader(queryPublic: Query, queryMember: Query, searchSql: string) {
+  return {
+    searchCourses: async (options: SearchOptions = {}) => {
+      const request = searchRequest(options);
+      if (!searchSql) throw new Error("The catalog search query is unavailable.");
+      options.signal?.throwIfAborted();
+      const rows = await (request.member ? queryMember : queryPublic)(searchSql, [
+        JSON.stringify(request),
+      ]);
+      options.signal?.throwIfAborted();
+      const row = rows[0];
+      if (
+        typeof row !== "object" ||
+        row === null ||
+        !("result" in row) ||
+        typeof row.result !== "string"
+      )
+        throw new TypeError("Invalid search response.");
+      return decodeSearchPage(JSON.parse(row.result), request.member);
+    },
+    listSearchFilters: async (signal?: AbortSignal): Promise<FilterChoices> => {
+      signal?.throwIfAborted();
+      const departments = decodeChoices(
+        await queryPublic(
+          "SELECT DISTINCT c.department AS id, s.department AS name FROM catalog_courses c JOIN catalog_search s USING(code) WHERE c.term_id = '' AND c.department != '' ORDER BY s.department COLLATE NOCASE",
+          [],
+        ),
+      );
+      const geneds = decodeChoices(
+        await queryPublic(
+          "SELECT id, coalesce(json_extract(payload_json, '$.name'), id) AS name FROM catalog_geneds ORDER BY name COLLATE NOCASE",
+          [],
+        ),
+      );
+      signal?.throwIfAborted();
+      return { departments, geneds };
+    },
+  };
+}

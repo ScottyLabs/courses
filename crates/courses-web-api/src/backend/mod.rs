@@ -179,8 +179,8 @@ pub async fn guard(Extension(b): Extension<Backend>, req: Request, next: Next) -
 
 mod catalog;
 mod personal;
-#[cfg(test)]
-use catalog::course_filter;
+mod search;
+
 pub use catalog::*;
 use personal::user_db;
 pub use personal::*;

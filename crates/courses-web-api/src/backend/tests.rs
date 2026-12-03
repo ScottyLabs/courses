@@ -330,7 +330,7 @@ async fn anonymous_cannot_read_instructors_or_personal_data() {
             .0,
         StatusCode::FORBIDDEN
     );
-    assert!(course_filter(&HashMap::from([("min_fce".into(), "4".into())]), false).is_err());
+    assert!(search::request(&HashMap::from([("min_fce".into(), "4".into())]), false).is_err());
     std::fs::remove_dir_all(&b.catalog).unwrap();
 }
 #[tokio::test]

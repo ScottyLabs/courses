@@ -1,7 +1,8 @@
 import { browser } from "$app/environment";
 import { session } from "$lib/session";
 import { get } from "svelte/store";
-import type { BindingSpec, Database } from "@sqlite.org/sqlite-wasm";
+import type { BindingSpec } from "@sqlite.org/sqlite-wasm";
+import searchSql from "./sql/course-search.sql?raw";
 import { createCatalogReader } from "./catalog-reader";
 
 export type {
@@ -28,14 +29,58 @@ export class CatalogAccessError extends Error {
   }
 }
 
-type MemberLoad = {
-  request: AbortController;
-  database: Promise<Database>;
+type CatalogConnection = {
+  selectObjects: (sql: string, bind?: BindingSpec) => Promise<unknown[]>;
+  close: () => void;
 };
-
-let publicDatabase: Promise<Database> | undefined;
+type MemberLoad = { request: AbortController; database: Promise<CatalogConnection> };
+let publicDatabase: Promise<CatalogConnection> | undefined;
 let memberLoad: MemberLoad | undefined;
-let sqliteModule: ReturnType<typeof loadSqlite> | undefined;
+
+async function workerCatalog(bytes: Uint8Array): Promise<CatalogConnection> {
+  const worker = new Worker(new URL("./catalog-worker.ts", import.meta.url), { type: "module" });
+  let nextId = 0;
+  let closed = false;
+  const pending = new Map<
+    number,
+    { resolve: (value: unknown[]) => void; reject: (error: Error) => void }
+  >();
+  const close = () => {
+    closed = true;
+    worker.terminate();
+    for (const callback of pending.values()) callback.reject(new Error("Catalog was closed."));
+    pending.clear();
+  };
+  worker.addEventListener(
+    "message",
+    (event: MessageEvent<{ id: number; rows?: unknown[]; error?: string }>) => {
+      const callback = pending.get(event.data.id);
+      pending.delete(event.data.id);
+      if (event.data.error === undefined) callback?.resolve(event.data.rows ?? []);
+      else callback?.reject(new Error(event.data.error));
+    },
+  );
+  worker.addEventListener("error", () => {
+    close();
+  });
+  const send = (message: object, transfer: Transferable[] = []) =>
+    new Promise<unknown[]>((resolve, reject) => {
+      if (closed) {
+        reject(new Error("Catalog was closed."));
+        return;
+      }
+      const id = nextId++;
+      pending.set(id, { resolve, reject });
+      worker.postMessage({ id, ...message }, transfer);
+    });
+  try {
+    await send({ bytes: bytes.buffer }, [bytes.buffer]);
+    return { selectObjects: (sql, bind) => send({ sql, bind }), close };
+  } catch (error) {
+    close();
+    throw error;
+  }
+}
 
 function requireMemberAccess() {
   const current = get(session);
@@ -48,24 +93,12 @@ function requireBrowser() {
   if (!browser) throw new Error("The SQLite catalog is only available in the browser");
 }
 
-async function loadSqlite() {
-  const { default: init } = await import("@sqlite.org/sqlite-wasm");
-  return init();
-}
-
-async function openCatalog(member: boolean, signal?: AbortSignal): Promise<Database> {
-  sqliteModule ??= loadSqlite().catch((error: unknown) => {
-    sqliteModule = undefined;
-    throw error;
+async function openCatalog(member: boolean, signal?: AbortSignal): Promise<CatalogConnection> {
+  const response = await fetch(member ? "/api/catalog/member-binary" : "/api/catalog/binary", {
+    credentials: member ? "same-origin" : "omit",
+    cache: member ? "no-store" : "default",
+    signal,
   });
-  const [sqlite, response] = await Promise.all([
-    sqliteModule,
-    fetch(member ? "/api/catalog/member-binary" : "/api/catalog/binary", {
-      credentials: member ? "same-origin" : "omit",
-      cache: member ? "no-store" : "default",
-      signal,
-    }),
-  ]);
   if (!response.ok) {
     if (member) {
       if (response.status === 401) throw new CatalogAccessError("sign-in-required");
@@ -78,26 +111,12 @@ async function openCatalog(member: boolean, signal?: AbortSignal): Promise<Datab
   // Fetch decodes the gzip response before SQLite reads the bytes.
   const bytes = new Uint8Array(await response.arrayBuffer());
   signal?.throwIfAborted();
-  const { capi, oo1, wasm } = sqlite;
-  const db = new oo1.DB(":memory:");
-  try {
-    const data = wasm.allocFromTypedArray(bytes);
-    // With FREEONCLOSE, SQLite also frees the buffer if deserialization fails.
-    db.checkRc(
-      capi.sqlite3_deserialize(
-        db,
-        "main",
-        data,
-        bytes.byteLength,
-        bytes.byteLength,
-        capi.SQLITE_DESERIALIZE_FREEONCLOSE | capi.SQLITE_DESERIALIZE_READONLY,
-      ),
-    );
-    return db;
-  } catch (error) {
-    db.close();
-    throw error;
+  const database = await workerCatalog(bytes);
+  if (signal?.aborted === true) {
+    database.close();
+    signal.throwIfAborted();
   }
+  return database;
 }
 
 function publicCatalog() {
@@ -165,7 +184,7 @@ export async function queryMemberCatalog(sql: string, bind?: BindingSpec) {
   try {
     const database = await load.database;
     load.request.signal.throwIfAborted();
-    return database.selectObjects(sql, bind);
+    return await database.selectObjects(sql, bind);
   } catch (error) {
     if (load.request.signal.aborted) {
       requireMemberAccess();
@@ -176,5 +195,12 @@ export async function queryMemberCatalog(sql: string, bind?: BindingSpec) {
 }
 
 /** Typed catalog reads for use by frontend screens. */
-export const { listCourses, streamCourses, listInstructors, streamInstructors, listTerms } =
-  createCatalogReader(queryCatalog, queryMemberCatalog);
+export const {
+  listCourses,
+  streamCourses,
+  listInstructors,
+  streamInstructors,
+  listTerms,
+  searchCourses,
+  listSearchFilters,
+} = createCatalogReader(queryCatalog, queryMemberCatalog, searchSql);
