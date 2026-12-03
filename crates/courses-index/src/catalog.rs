@@ -14,6 +14,7 @@ use walkdir::WalkDir;
 
 mod normalize;
 mod pagerank;
+mod search;
 mod syllabi;
 struct Catalog {
     audit: normalize::Audit,
@@ -138,7 +139,7 @@ fn write_report(catalog: &Catalog, source: &Path, output: &Path) -> Result<()> {
         "program_audits": catalog.member_programs.len(),
         "programs": programs.len(),
         "syllabus_links": catalog.syllabi.len(),
-        "pagerank": catalog.pagerank,
+        "pagerank": catalog.pagerank, "search_index_version": 1,
         "section_dates": [audit.section_dates.first(), audit.section_dates.last()],
         "offering_years": [audit.offering_years.first(), audit.offering_years.last()],
         "terms": catalog.terms,
@@ -328,6 +329,7 @@ fn write_audience(catalog: &Catalog, output: &Path, audience: &str) -> Result<()
             params![gened["id"].as_str(), gened.to_string()],
         )?;
     }
+    search::build(&tx)?;
     tx.commit()?;
     let integrity: String = db.query_row("PRAGMA integrity_check", [], |row| row.get(0))?;
     ensure!(

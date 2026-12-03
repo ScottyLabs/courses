@@ -8,3 +8,5 @@ CREATE TABLE programs(id TEXT PRIMARY KEY,name TEXT,payload_json TEXT);
 CREATE TABLE catalog_syllabi(course_code TEXT,term_id TEXT,registry_term TEXT,section TEXT,url TEXT,payload_json TEXT,PRIMARY KEY(course_code,registry_term,section,url));
 CREATE INDEX syllabus_course_term ON catalog_syllabi(course_code,term_id);
 CREATE INDEX course_department ON catalog_courses(term_id,department);
+CREATE TABLE catalog_fces(source_row INTEGER PRIMARY KEY,course_code TEXT,term_id TEXT,section TEXT,instructor TEXT,payload_json TEXT);
+CREATE INDEX fce_course_term ON catalog_fces(course_code,term_id);
