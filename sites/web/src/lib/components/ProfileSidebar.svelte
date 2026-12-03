@@ -46,7 +46,7 @@
 			<Check class="size-5 text-gray-500" />
 		</a>
 		<a
-			href="/profile/schedule"
+			href="/schedules"
 			aria-label="Schedule"
 			class="cursor-pointer px-3 py-3 md:px-6 md:py-3.5 transition-colors duration-200 hover:bg-border"
 		>
@@ -103,7 +103,7 @@
 				<span>Courses Taken</span>
 			</a>
 			<a
-				href="/profile/schedule"
+				href="/schedules"
 				class="flex w-full cursor-pointer flex-row items-center gap-3 px-5 py-3 md:gap-2 md:px-6 transition-colors duration-200 hover:bg-border"
 			>
 				<CalendarPlus class="size-5 text-gray-500" />

@@ -10,20 +10,20 @@
 </script>
 
 <button
+	type="button"
 	onclick={toggle}
-	class="relative flex h-6 w-[42px] lg:h-7 lg:w-14 cursor-pointer items-center rounded-full border-1 border-fg-gray transition-colors duration-300"
+	class="theme-toggle"
 	aria-label="Toggle theme"
 	aria-pressed={dark}
+	title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
 >
-	<span
-		class="absolute flex size-[18px] items-center lg:size-6 justify-center rounded-full bg-fg-gray shadow transition-all duration-300 {dark
-			? 'left-[calc(100%-22px)] lg:left-[calc(100%-1.75rem)]'
-			: 'left-0.5'}"
-	>
-		{#if dark}
-			<Moon fill="currentColor" class="size-3 text-white lg:size-4" />
-		{:else}
-			<Sun class="size-3 text-white lg:size-4" />
-		{/if}
-	</span>
+	{#if dark}<Moon size={18} strokeWidth={1.5} aria-hidden="true" />{:else}<Sun size={18} strokeWidth={1.5} aria-hidden="true" />{/if}
 </button>
+
+<style>
+  .theme-toggle { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 36px; height: 36px; border: 1px solid var(--color-fg-light-gray); border-radius: 100px; background: transparent; color: var(--color-fg-black); cursor: pointer; transition: border-color 150ms, background-color 150ms; }
+  .theme-toggle:hover { border-color: var(--color-fg-black); background: var(--color-bg-primary); }
+  .theme-toggle:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
+  @media (pointer: coarse) { .theme-toggle { width: 44px; height: 44px; } }
+  @media (prefers-reduced-motion: reduce) { .theme-toggle { transition: none; } }
+</style>

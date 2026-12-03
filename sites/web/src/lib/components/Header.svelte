@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { Search, CircleUser, Clock, User, ChevronRight } from '@lucide/svelte';
-	import favicon from '@/lib/assets/favicon.ico';
+	import { ChevronRight, LockKeyhole } from '@lucide/svelte';
 	import signOutIcon from '$lib/assets/sign-out.svg';
 	import ThemeToggle from '@/lib/components/ThemeToggle.svelte';
 
-	import { refreshSession, session } from '$lib/session';
+	import { refreshSession, session, canAccessMemberData, loggedIn } from '$lib/session';
 
 	const pathname = $derived(page.url.pathname);
+	const coursesPage = $derived(pathname === '/' || pathname === '/courses');
 	const initials = $derived(
 		$session.status === 'signed-in'
 			? $session.name.trim().split(/\s+/, 2).map((part) => part.charAt(0)).join('').toUpperCase()
@@ -50,22 +50,25 @@
 	});
 </script>
 
-{#snippet navLink(href: string, label: string, Icon: typeof Search)}
-	{@const active = pathname === href || (href !== '/' && pathname.startsWith(href + '/'))}
+{#snippet navLink(href: string, label: string)}
+	{@const active = pathname === href || (coursesPage && href === '/courses') || (href !== '/' && pathname.startsWith(href + '/'))}
+	{@const locked = href === '/instructors' && !$canAccessMemberData}
 	<a
 		{href}
+		title={locked ? `${label} · ${$loggedIn ? 'Refresh CMU sign-in' : 'Sign in with CMU'}` : undefined}
 		aria-current={active ? (pathname === href ? 'page' : 'location') : undefined}
-		class="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap text-fg-gray aria-[current]:text-sky-700 lg:aria-[current]:text-fg-gray"
+		class="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap text-fg-gray aria-[current]:text-sky-700"
 	>
-		<Icon class="size-6" />
+		<img src={`/design/search/nav-${label === 'Courses' ? 'search' : label.toLowerCase()}.svg`} alt="" width="24" height="24" />
 		<span class="font-medium">{label}</span>
+		{#if locked}<LockKeyhole size={12} strokeWidth={1.5} aria-label={$loggedIn ? 'Refresh CMU sign-in' : 'Sign in required'} />{/if}
 	</a>
 {/snippet}
 
 <header class="grid min-h-16 grid-cols-[1fr_auto_1fr] items-center gap-y-1 bg-bg-primary pt-3 shadow-md lg:flex lg:justify-between lg:gap-4 lg:bg-bg-secondary lg:p-6">
 	<a href="/" aria-label="CMU Courses home" class="col-start-2 row-start-1 flex justify-center hover:underline lg:justify-start">
 		<div class="flex items-center gap-3">
-			<img src={favicon} class="size-10 rounded-xl lg:size-8 lg:rounded" alt="" />
+			<img src="/design/search/logo.png" class="brand-image size-10 rounded-xl lg:size-8 lg:rounded" alt="" />
 			<span class="hidden font-medium whitespace-nowrap text-fg-black lg:inline">CMU Courses</span>
 		</div>
 	</a>
@@ -78,10 +81,10 @@
 			aria-label="Main navigation"
 			class="flex min-w-0 items-center gap-8 overflow-x-auto px-5 pt-2 [scrollbar-width:none] lg:gap-5 lg:p-0 xl:gap-8"
 		>
-			{@render navLink('/courses', 'Courses', Search)}
-			{@render navLink('/instructors', 'Instructors', CircleUser)}
-			{@render navLink('/schedules', 'Schedules', Clock)}
-			{@render navLink('/profile', 'Profile', User)}
+			{@render navLink('/courses', 'Courses')}
+			{@render navLink('/instructors', 'Instructors')}
+			{@render navLink('/profile/saved', 'Saved')}
+			{@render navLink('/schedules', 'Schedules')}
 		</nav>
 		{#if canScrollRight}
 			<button
@@ -102,11 +105,11 @@
 		</div>
 		<div class="col-start-3 row-start-1 mr-5 min-w-0 justify-self-end lg:m-0">
 			{#if $session.status === 'signed-in'}
-				<div class="flex items-center gap-1 lg:gap-3">
+				<div class="account-controls flex items-center gap-3 lg:gap-6">
 					<span class="grid size-8 shrink-0 place-items-center rounded-full bg-border text-xs text-fg-black lg:hidden" title={$session.name}>
 						{initials}
 					</span>
-					<span class="hidden max-w-28 truncate text-sm font-medium text-fg-black xl:inline" title={$session.name}>{$session.name}</span>
+					<span class="hidden max-w-36 truncate text-sm font-medium text-fg-black xl:inline" title={$session.name}>{$session.name}</span>
 					<a href="/auth/logout" aria-label="Sign out" data-sveltekit-reload
 						class="flex size-9 items-center justify-center rounded-full text-sm font-semibold whitespace-nowrap text-fg-black hover:border-fg-black lg:h-auto lg:w-auto lg:gap-2 lg:border lg:border-fg-light-gray lg:px-3 lg:py-2">
 						<img src={signOutIcon} alt="" width="20" height="20" />
@@ -126,3 +129,22 @@
 		</div>
 	</div>
 </header>
+
+<style>
+  @media (min-width: 1024px) {
+    header { display: grid; grid-template-columns: minmax(190px, 388px) minmax(0, 1fr) auto; height: 85px; min-height: 85px; padding: 0 32px; gap: 0; position: relative; z-index: 5; box-shadow: 0 2px 4px #00000040; }
+    header > a { grid-column: 1; grid-row: 1; justify-self: start; }
+    header > a > div { gap: 16px; }
+    header .brand-image { width: 36px; height: 35px; }
+    header > div.relative { grid-column: 2; grid-row: 1; }
+    header :global(nav) { gap: 32px; }
+    header :global(nav a) { gap: 10px; }
+    header :global(nav a[aria-current]) { color: #0d89be; }
+    header > div:last-child { grid-column: 3; grid-row: 1; gap: 32px; margin-left: 24px; }
+  }
+  @media (min-width: 1024px) and (max-width: 1250px) {
+    header { grid-template-columns: minmax(190px, 1fr) auto auto; padding-inline: 24px; }
+    header :global(nav) { gap: 20px; }
+    header > div:last-child { gap: 16px; margin-left: 16px; }
+  }
+</style>
