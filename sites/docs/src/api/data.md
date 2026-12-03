@@ -17,6 +17,8 @@ The importer uses an allowlist. Public data excludes instructor identities, FCEs
 
 Syllabus URLs retain their original term and section and link directly to CMU Canvas. Documents are neither embedded in SQLite nor hosted on S3. The current SQLite importer does not consume FCE CSVs, LDAP output, old downloaded syllabus files, CourseWeave snapshots or the older legacy catalogs. A successful build does not imply those datasets are present. Missing program exports produce an empty program catalog. File modification times are not verified scrape dates.
 
+Every course has a numeric `pagerank` in both the `catalog_courses` SQL projection and its JSON payload. The indexer computes this from the deduplicated course prerequisite graph before producing audience or term rows. Scores are identical across public/member catalogs, historical term rows and browser snapshots. They are positive and sum to approximately one over distinct courses (the `term_id=''` rows). This is prerequisite centrality, not measured enrollment or student popularity; search can blend it with text relevance. Existing API and frontend sort behavior is unchanged. The JSON payload also preserves `prerequisite_codes` and `prerequisite_tree` from current exports (null for older exports). Prerequisites, including AND/OR alternatives and minimum grades, stay separate from `corequisites`. Unlocks are the reverse prerequisite relationship and are not scraped or stored as another source field.
+
 ## Storage and access
 
 Publishing verifies integrity, public-data exclusions, browser coverage and gzip contents before uploading. Only the six encrypted database artifacts reach S3; raw exports and personal data stay out. The publisher advances `sqlite-releases/latest.json` after all uploads succeed.

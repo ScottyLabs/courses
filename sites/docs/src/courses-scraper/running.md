@@ -6,17 +6,29 @@ Run from the repository root inside `collar dev shell`.
 
 Sign in to Stellic and save the Cookie request-header value in `data/private/stellic-cookie.txt`. Keep the cookie out of Git and chat. `COOKIE_HEADER` or the interactive prompt also work.
 
+!!! warning "Known bug: interactive Stellic cookie input"
+
+```
+Pasting the entire Cookie header into the interactive stdin prompt can break input. Copy only the portion before `OptanonConsent`, excluding that cookie and everything after it. Prefer `--cookie-file data/private/stellic-cookie.txt` to avoid the interactive paste issue. Keep the cookie file out of Git.
+```
+
 ```sh
 RUSTC_WRAPPER= cargo run --release -p courses-scraper -- \
-  --mode courses --concurrency 1 --cookie-file data/private/stellic-cookie.txt
+  --mode courses --concurrency 12 --cookie-file data/private/stellic-cookie.txt
 ```
+
+`--concurrency 12` uses a pool of up to 12 worker threads and bounds concurrent requests; it does not reserve 12 physical CPU cores. Reduce it if Stellic rate-limits requests.
 
 Output goes to `exported/<AndrewID>/courses_history/`. `--export-root PATH` changes the root. Course discovery uses `data/fces.csv` and the public Schedule of Classes.
 
-- Add `--incremental` to skip existing files and resume missing downloads.
+- Add `--incremental` to skip existing section files and course info whose prerequisites were already fetched with the current format. Older course info is backfilled with prerequisite rules instead of being skipped.
 - Add `--term S27` to refresh only that published term. This runs serially with a two-second delay, stops on the first failed request, and cannot use `--incremental`.
 - HTTP 429 means rate limiting: stop, wait, then resume with one worker. The CLI default is 32 workers; it can trigger limits.
 - Check the final failure count and `exported/<AndrewID>/scrape-manifest.json`. A nonzero exit means the scrape is incomplete. Database verification does not establish scrape completeness.
+
+Course info and prerequisites require separate requests: `/catalog/getcourseinfo/` supplies course metadata, while `/planner/course_prereqs/?course_code=...` supplies the current prerequisite engine's rules. The scraper requests prerequisites without student or plan parameters, preserves academic AND/OR rules and grades, and excludes per-student evaluation results. A failed or malformed prerequisite response fails that course task rather than marking an empty prerequisite set as successfully collected.
+
+To backfill prerequisites in existing exports, rerun the courses command above with `--incremental`. Completed prerequisite fetches, including courses with no prerequisites, are skipped on later incremental runs. Co-requisites remain separate from prerequisites; courses unlocked by a prerequisite are derived from reverse edges, not scraped.
 
 `RUSTC_WRAPPER=` bypasses the optional compiler cache if its server is unavailable.
 

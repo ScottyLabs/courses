@@ -294,12 +294,19 @@ pub(super) fn load(source: &Path) -> Result<Catalog> {
                 .or_default()
                 .insert(code.clone());
         }
+        let prerequisites = row["prereqs"]["text"]
+            .as_str()
+            .filter(|text| !text.trim().is_empty())
+            .or_else(|| row["prereqs"]["raw_pre_req"].as_str())
+            .unwrap_or("");
         courses.insert(code.clone(), json!({
             "code": code, "name": text_or(&row["name"], ""),
             "description": text_or(&row["long_desc"], ""), "units": default(&row["units"], json!(0)),
             "department": department(&code), "level": level(&code),
             "offered_terms": terms, "gened_tags": tags,
-            "prerequisites": text_or(&row["prereqs"]["text"], ""),
+            "prerequisites": prerequisites,
+            "prerequisite_codes": row["prereqs"]["course_codes"],
+            "prerequisite_tree": row["prereqs"]["tree"],
             "corequisites": requirements("co_reqs"), "antirequisites": requirements("anti_reqs"), "instructors": names,
         }));
     }
@@ -367,6 +374,7 @@ pub(super) fn load(source: &Path) -> Result<Catalog> {
         }
     }
     Ok(Catalog {
+        pagerank: Default::default(),
         syllabi: Vec::new(),
         audit,
         terms: ordered_terms

@@ -11,6 +11,10 @@ python3 scripts/verify_catalog.py
 
 Default output: `data/catalog/`. Use `--output PATH` to change it and pass the same path to the verifier with `--root PATH`.
 
+Each build recomputes course PageRank using the shared prerequisite-graph algorithm also used by the in-memory loader. A reference from course C to prerequisite A creates an edge `C -> A`; AND/OR alternatives each contribute one distinct edge. Current exports provide explicit `prereqs.course_codes` extracted from course conditions in the separate prerequisite-rule response; these take precedence over display text, including an explicitly empty list. Older exports fall back to `prereqs.text` or `prereqs.raw_pre_req`, extracting codes in `NN-NNN` form. Duplicate references, self-links and references to courses absent from the catalog are ignored. Co-requisites, anti-requisites and equivalences do not contribute edges.
+
+The shared calculation uses `f64` internally and stores the resulting `f32` scores as SQLite REAL values. PageRank uses damping 0.85, uniform initialization and redistribution from courses with no known prerequisites, stopping at an L1 score change below `1e-7` or after 50 iterations. All courses, including disconnected courses, receive positive scores. `report.json` records node/edge counts, iterations and final delta under `pagerank`; reaching the iteration cap does not imply convergence. The score is stored as `catalog_courses.pagerank` and in each course JSON payload. It is computed once over unique courses, independent of audience and term coverage. The verifier checks normalization and equality across term rows, audiences, payloads and browser snapshots. If no known prerequisite edges are found in a multi-course catalog, the build logs a warning and records it in the report; scores are uniform until prerequisite data is available. Older builds without PageRank metadata remain verifiable.
+
 ## Build and publish
 
 ```sh

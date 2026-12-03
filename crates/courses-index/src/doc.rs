@@ -79,6 +79,9 @@ pub struct Course {
     pub gened_tags: Vec<GenEdTag>,
     pub skills: Vec<Arc<str>>,
     pub prereqs_text: Option<String>,
+    /// Course-condition edges from the current prerequisite engine. None uses legacy text.
+    #[serde(default)]
+    pub prereq_codes: Option<Vec<String>>,
     pub coreq_codes: Vec<String>,
     pub antireq_codes: Vec<String>,
     pub equiv_codes: Vec<String>,
