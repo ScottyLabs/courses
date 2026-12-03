@@ -40,7 +40,7 @@ export function createSearchReader(queryPublic: Query, queryMember: Query, searc
       signal?.throwIfAborted();
       const departments = decodeChoices(
         await queryPublic(
-          "SELECT DISTINCT c.department AS id, s.department AS name FROM catalog_courses c JOIN catalog_search s USING(code) WHERE c.term_id = '' AND c.department != '' ORDER BY s.department COLLATE NOCASE",
+          "SELECT DISTINCT coalesce(json_extract(payload_json, '$.department_code'), department) AS id, department AS name FROM catalog_courses WHERE term_id = '' AND department != '' ORDER BY department COLLATE NOCASE",
           [],
         ),
       );

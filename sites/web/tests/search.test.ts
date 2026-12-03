@@ -198,3 +198,22 @@ void test("FCE range filters use the materialized window rating index", () => {
     db.close();
   }
 });
+
+void test("department names come from the index while filter IDs keep the numeric prefix", async () => {
+  const { db, reader } = catalog();
+  try {
+    db.exec(`UPDATE catalog_courses SET department='Computer Science',
+      payload_json=json_set(payload_json,'$.department','Computer Science','$.department_code','15')
+      WHERE substr(code,1,2)='15';`);
+    const choices = await reader.listSearchFilters();
+    assert.ok(
+      choices.departments.some(
+        (choice) => choice.id === "15" && choice.name === "Computer Science",
+      ),
+    );
+    assert.equal((await reader.searchCourses({ department: "15" })).total, 3);
+    assert.equal((await reader.searchCourses({ department: "Computer Science" })).total, 3);
+  } finally {
+    db.close();
+  }
+});

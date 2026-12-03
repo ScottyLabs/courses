@@ -10,9 +10,7 @@
   let semester = $state('');
   let expanded = $state(false);
   const descriptionId = $derived(`course-description-${course.id}`);
-  const department = $derived(({
-    '15': 'Computer Science', '18': 'Electrical and Computer Engineering', '21': 'Mathematical Sciences'
-  } as Record<string, string>)[course.department] || course.department);
+
 
   $effect(() => { if (!course.offeredTerms.includes(semester)) semester = course.offeredTerms[0] || ''; });
   $effect(() => { course.code; expanded = false; });
@@ -28,7 +26,7 @@
 <article aria-label={`${course.code} ${course.name}`} aria-busy={loading}>
   <header class="course-heading">
     <div class="identity">
-      <div class="eyebrow"><span class="code">{course.code}</span><span class="department">{department}</span></div>
+      <div class="eyebrow"><span class="code">{course.code}</span><span class="department">{course.department}</span></div>
       <h2>{course.name}</h2>
     </div>
     <button class="save" class:saved disabled={saving} aria-busy={saving} aria-label={`${saved ? 'Unsave' : 'Save'} ${course.code}`} aria-pressed={saved} onclick={ontoggle}><DesignIcon name="star" size={24} /></button>

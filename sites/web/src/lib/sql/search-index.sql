@@ -5,7 +5,5 @@ CREATE VIRTUAL TABLE catalog_search USING fts5(
 );
 INSERT INTO catalog_search(code, compact_code, name, department, description)
   SELECT code, replace(code, '-', '') || ' ' || code, name,
-    CASE department WHEN '15' THEN 'Computer Science'
-      WHEN '18' THEN 'Electrical and Computer Engineering'
-      WHEN '21' THEN 'Mathematical Sciences' ELSE department END, description
+    department, description
   FROM catalog_courses WHERE term_id = '';
