@@ -11,7 +11,7 @@ Sources checked December 3, 2026:
 - [CMU Syllabus Registry department filters](https://syllabus-registry.tli.cmu.edu/)
 - [School of Computer Science course catalog](https://coursecatalog.web.cmu.edu/schools-colleges/schoolofcomputerscience/courses/)
 
-The mapping uses current labels for 17 (Software and Societal Systems), 36 (Statistics and Data Science), 82 (Languages, Cultures and Applied Linguistics), 84 (Carnegie Mellon Institute for Strategy and Technology), 86 (Neuroscience Institute), and 93 (Arts and Entertainment Management). Legacy 08 remains Institute for Software Research. Prefix 62 uses the broad CFA Interdisciplinary label; BXA is 52. Prefixes 45, 46, 47 and 70 share Business Administration because they contain multiple Tepper programs rather than one consistent program per prefix.
+The mapping uses current labels for 17 (Software and Societal Systems), 36 (Statistics and Data Science), 82 (Languages, Cultures and Applied Linguistics), 84 (Carnegie Mellon Institute for Strategy and Technology), 86 (Neuroscience Institute), and 93 (Arts and Entertainment Management). Legacy 08 remains Institute for Software Research. Prefix 62 uses the broad CFA Interdisciplinary label; BXA is 52. The Tepper labels distinguish 45 (MBA), 46 (specialized master's programs), 47 (PhD), and 70 (undergraduate). Prefix 46 spans Business Analytics, Computational Finance, Management, and Product Management.
 
 Rebuild and publish the catalogs to update existing deployments. Existing browser tabs need to reload their catalog afterward.
 
@@ -46,9 +46,9 @@ Rebuild and publish the catalogs to update existing deployments. Existing browse
 | 38 | MCS Interdisciplinary |
 | 39 | CIT Interdisciplinary |
 | 42 | Biomedical Engineering |
-| 45 | Business Administration |
-| 46 | Business Administration |
-| 47 | Business Administration |
+| 45 | Business Administration (MBA) |
+| 46 | Tepper Master's Programs |
+| 47 | Business Administration (PhD) |
 | 48 | Architecture |
 | 49 | Integrated Innovation Institute |
 | 51 | Design |
@@ -63,7 +63,7 @@ Rebuild and publish the catalogs to update existing deployments. Existing browse
 | 66 | Dietrich College Interdisciplinary |
 | 67 | Information Systems |
 | 69 | Physical Education |
-| 70 | Business Administration |
+| 70 | Business Administration (Undergraduate) |
 | 73 | Economics |
 | 76 | English |
 | 79 | History |
