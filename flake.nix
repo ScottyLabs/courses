@@ -101,17 +101,6 @@
           ];
 
           services = {
-            api = {
-              package = helpers.buildRustService {
-                src = ./.;
-                pname = "courses-api";
-                extraSources = rustExtraSources;
-                version = "0.1.0";
-                buildArgs.cargoExtraArgs = "--locked --bin courses-api";
-              };
-              customDomain = "api.cmu.courses";
-            };
-
             web-api = {
               package = helpers.buildRustService {
                 src = ./.;

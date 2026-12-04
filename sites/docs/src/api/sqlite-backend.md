@@ -1,6 +1,6 @@
 # SQLite backend
 
-`courses-web-api` serves the Svelte app, authentication, JSON APIs and browser SQLite downloads on one origin. `courses-api` is a separate legacy service.
+`courses-web-api` serves the Svelte app, authentication, JSON APIs and browser SQLite downloads on one origin. `courses-api` is a legacy crate whose deployment is retired.
 
 ## Local development
 

@@ -36,11 +36,11 @@ collar kennel status 26 --json
 collar kennel logs 26 --tail 50 --json
 ```
 
-Replace `26` with the PR number. Kennel previews use `courses-<target>-pr-<number>.scottylabs.net`, with targets `web-api`, `api`, and `docs`. A configured URL is not evidence that the target deployed; check the reported commit and health. Previews are removed when their PR closes.
+Replace `26` with the PR number. Kennel previews use `courses-<target>-pr-<number>.scottylabs.net`, with targets `web-api` and `docs`. A configured URL is not evidence that the target deployed; check the reported commit and health. Previews are removed when their PR closes.
 
-The shared CI runs flake checks, including platform development shells, plus Forgejo checks. Branch protection also requires approvals and deployment health. Check `nixbot/nix-eval`, `nixbot/nix-build`, `CI / checks*`, and `kennel/deploy`. A failure in the separate legacy `api` service can fail the overall deployment even if the docs target succeeds.
+The shared CI runs flake checks, including platform development shells, plus Forgejo checks. Branch protection also requires approvals and deployment health. Check `nixbot/nix-eval`, `nixbot/nix-build`, `CI / checks*`, and `kennel/deploy`.
 
-The legacy API reads its own S3 object using its `CDN_*` configuration; the SQLite publication command does not update that legacy object. Investigate its startup logs separately from web-api catalog/decryption/OIDC failures.
+The legacy `api.cmu.courses` deployment has been retired. Its `catalog.bin` artifact is no longer published; declaring that target would block the current site's rollout when its startup download fails. The legacy crate remains in the repository for reference and local use.
 
 Platform builder connection errors belong to the ScottyLabs build-farm maintainers; application startup errors require checking the target's runtime configuration. See the [Kennel deployment guide](https://docs.kennel.scottylabs.org/guides/deploying/), [CI guide](https://docs.kennel.scottylabs.org/guides/ci/), and [preview guide](https://docs.kennel.scottylabs.org/guides/previews/).
 

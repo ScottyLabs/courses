@@ -1,6 +1,6 @@
 # API usage and access
 
-The web app's API is same-origin at `https://cmu.courses/api`. In local development, Vite proxies it to port 3002. `api.cmu.courses` is a separate legacy binary-catalog service, not a `/v2` JSON API for the current app.
+The web app's API is same-origin at `https://cmu.courses/api`. In local development, Vite proxies it to port 3002. The legacy `api.cmu.courses` binary-catalog deployment is retired; it is not an endpoint for this app.
 
 ## Catalog endpoints
 
