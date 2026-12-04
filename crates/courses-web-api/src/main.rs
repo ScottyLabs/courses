@@ -205,6 +205,11 @@ async fn build_app(oidc_config: OidcConfig) -> Result<Router> {
         // Public catalog routes choose a sanitized database; private handlers require CMU identity.
         .route("/api/catalog/version", get(backend::version))
         .route("/api/catalog/member-binary", get(backend::member_binary))
+        .route("/api/catalog/member-version", get(backend::member_version))
+        .route(
+            "/api/catalog/member-binary.gz",
+            get(backend::member_gzip_binary),
+        )
         .route("/api/terms", get(backend::terms))
         .route("/api/courses", get(backend::courses))
         .route("/api/courses/{code}", get(backend::course))
@@ -296,6 +301,7 @@ async fn build_app(oidc_config: OidcConfig) -> Result<Router> {
     // The public binary never enters session/OIDC middleware: it is safe to share between visitors and cannot acquire a refreshed session cookie.
     let public_catalog = axum::Router::new()
         .route("/api/catalog/binary", get(backend::binary))
+        .route("/api/catalog/binary.gz", get(backend::gzip_binary))
         .layer(axum::middleware::from_fn_with_state(
             catalog_state,
             backend::catalog_snapshot,

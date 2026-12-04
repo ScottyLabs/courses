@@ -1,4 +1,5 @@
-import { CatalogAccessError } from "./catalog-access";
+import { checkCatalogResponse } from "./catalog-version";
+import type { CatalogVersion } from "./catalog-version";
 
 export class CatalogDownloadError extends Error {
   constructor(member: boolean, cause: unknown) {
@@ -10,31 +11,34 @@ export class CatalogDownloadError extends Error {
   }
 }
 
-async function readCatalog(member: boolean, cache: RequestCache, signal?: AbortSignal) {
+async function readCatalog(
+  member: boolean,
+  version: CatalogVersion,
+  cache: RequestCache,
+  signal?: AbortSignal,
+) {
   signal?.throwIfAborted();
-  const response = await fetch(member ? "/api/catalog/member-binary" : "/api/catalog/binary", {
+  const path = member ? "/api/catalog/member-binary.gz" : "/api/catalog/binary.gz";
+  const response = await fetch(`${path}?hash=${version.gzip_hash}`, {
     credentials: member ? "same-origin" : "omit",
     cache,
     signal,
   });
-  if (!response.ok) {
-    if (member) {
-      if (response.status === 401) throw new CatalogAccessError("sign-in-required");
-      if (response.status === 403) throw new CatalogAccessError("cmu-access-required");
-      throw new CatalogAccessError("member-catalog-unavailable");
-    }
-    throw new Error(`Catalog download failed (HTTP ${response.status})`);
-  }
-  // Fetch decodes gzip; reading the body can fail even after receiving HTTP 200.
-  const bytes = new Uint8Array(await response.arrayBuffer());
+  checkCatalogResponse(response, member);
+  // These endpoints send a gzip file without Content-Encoding. Keep it compressed.
+  const bytes = await response.blob();
   signal?.throwIfAborted();
   return bytes;
 }
 
-/** Keep normal ETag revalidation, but recover once from an interrupted/cached body. */
-export async function downloadCatalog(member: boolean, signal?: AbortSignal): Promise<Uint8Array> {
+/** Download compressed bytes, with one bounded recovery from a lost connection. */
+export async function downloadCatalog(
+  member: boolean,
+  version: CatalogVersion,
+  signal?: AbortSignal,
+): Promise<Blob> {
   try {
-    return await readCatalog(member, "no-cache", signal);
+    return await readCatalog(member, version, "no-store", signal);
   } catch (error) {
     signal?.throwIfAborted();
     if (!(error instanceof TypeError)) throw error;
@@ -42,7 +46,7 @@ export async function downloadCatalog(member: boolean, signal?: AbortSignal): Pr
   try {
     // Bypass the cached representation and replace it with a complete response.
     // Retain credentials and abort handling; never fall back to another audience.
-    return await readCatalog(member, "reload", signal);
+    return await readCatalog(member, version, "reload", signal);
   } catch (error) {
     signal?.throwIfAborted();
     if (error instanceof TypeError) throw new CatalogDownloadError(member, error);

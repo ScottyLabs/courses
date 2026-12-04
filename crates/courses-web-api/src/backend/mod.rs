@@ -187,7 +187,9 @@ pub async fn guard(Extension(b): Extension<Backend>, req: Request, next: Next) -
 
 mod catalog;
 mod snapshots;
-pub use snapshots::{binary, member_binary, version};
+pub use snapshots::{
+    binary, gzip_binary, member_binary, member_gzip_binary, member_version, version,
+};
 mod personal;
 mod search;
 

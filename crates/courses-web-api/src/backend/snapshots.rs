@@ -9,6 +9,8 @@ mod tests;
 pub(super) struct SnapshotIdentity {
     hash: String,
     bytes: u64,
+    gzip_hash: String,
+    gzip_bytes: u64,
 }
 
 fn unavailable(_: impl std::fmt::Display) -> ApiError {
@@ -24,29 +26,92 @@ pub(super) fn identity(b: &Backend, member: bool) -> Result<&SnapshotIdentity, A
         return Ok(value);
     }
     let audience = if member { "member" } else { "public" };
-    let mut file = std::fs::File::open(b.catalog.join(format!("{audience}-browser.sqlite")))
-        .map_err(unavailable)?;
-    let mut digest = Sha256::new();
-    let bytes = std::io::copy(&mut file, &mut digest).map_err(unavailable)?;
+    let (hash, bytes) = hash_file(&b.catalog.join(format!("{audience}-browser.sqlite")))?;
+    let (gzip_hash, gzip_bytes) =
+        hash_file(&b.catalog.join(format!("{audience}-browser.sqlite.gz")))?;
     let value = SnapshotIdentity {
-        hash: format!("{:x}", digest.finalize()),
+        hash,
         bytes,
+        gzip_hash,
+        gzip_bytes,
     };
     // Startup warms both slots; concurrent first reads may calculate the same identity.
     let _ = slot.set(value);
     Ok(slot.get().unwrap())
 }
 
+fn hash_file(path: &std::path::Path) -> Result<(String, u64), ApiError> {
+    let mut file = std::fs::File::open(path).map_err(unavailable)?;
+    let mut digest = Sha256::new();
+    let bytes = std::io::copy(&mut file, &mut digest).map_err(unavailable)?;
+    Ok((format!("{:x}", digest.finalize()), bytes))
+}
+
+fn metadata(b: &Backend, member: bool) -> ApiResult {
+    let id = identity(b, member)?;
+    Ok(Json(
+        json!({"hash":id.hash,"bytes":id.bytes,"gzip_hash":id.gzip_hash,
+        "gzip_bytes":id.gzip_bytes,"format":"sqlite","schema_version":1,
+        "audience":if member {"member"} else {"public"}}),
+    ))
+}
+
 pub async fn version(
     user: Result<CurrentUser, StatusCode>,
     Extension(b): Extension<Backend>,
 ) -> ApiResult {
-    let member = audience(&user)?;
-    let id = identity(&b, member)?;
-    Ok(Json(
-        json!({"hash":id.hash,"bytes":id.bytes,"format":"sqlite",
-        "schema_version":1,"audience":if member {"member"} else {"public"}}),
-    ))
+    metadata(&b, audience(&user)?)
+}
+
+pub async fn member_version(
+    user: Result<CurrentUser, StatusCode>,
+    Extension(b): Extension<Backend>,
+) -> ApiResult {
+    require(user)?;
+    metadata(&b, true)
+}
+
+// Explicit gzip files have no Content-Encoding, so fetch preserves compressed bytes for application-managed storage instead of expanding the HTTP cache entry.
+pub async fn gzip_binary(
+    Extension(b): Extension<Backend>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Result<Response, ApiError> {
+    gzip_snapshot(&b, false, &q).await
+}
+
+pub async fn member_gzip_binary(
+    user: Result<CurrentUser, StatusCode>,
+    Extension(b): Extension<Backend>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Result<Response, ApiError> {
+    require(user)?;
+    gzip_snapshot(&b, true, &q).await
+}
+
+async fn gzip_snapshot(
+    b: &Backend,
+    member: bool,
+    q: &HashMap<String, String>,
+) -> Result<Response, ApiError> {
+    let id = identity(b, member)?;
+    if q.get("hash") != Some(&id.gzip_hash) {
+        return Err(ApiError(
+            StatusCode::CONFLICT,
+            "Catalog release changed; fetch its version again".into(),
+        ));
+    }
+    let audience = if member { "member" } else { "public" };
+    let bytes = tokio::fs::read(b.catalog.join(format!("{audience}-browser.sqlite.gz")))
+        .await
+        .map_err(unavailable)?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/gzip"),
+            (header::CACHE_CONTROL, "private, no-store"),
+        ],
+        bytes,
+    )
+        .into_response())
 }
 
 pub async fn binary(

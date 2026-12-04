@@ -17,9 +17,12 @@ The web app's API is same-origin at `https://cmu.courses/api`. In local developm
 | `GET /api/instructors/{id}` | Member instructor detail |
 | `GET /api/programs?search=...` | Available program summaries; public catalog is currently empty |
 | `GET /api/programs/{id}` | Program tree when available to the caller |
-| `GET /api/catalog/version` | Hash, size, format, schema version, audience |
+| `GET /api/catalog/version` | Plain/gzip SHA-256 hashes and sizes, format, schema version, audience |
+| `GET /api/catalog/member-version` | Same metadata with required member authorization |
 | `GET /api/catalog/binary` | Gzipped public browser SQLite, independent of sign-in |
 | `GET /api/catalog/member-binary` | Explicit member-only browser snapshot |
+| `GET /api/catalog/binary.gz?hash=...` | Public gzip file for explicit browser storage; requires current gzip hash |
+| `GET /api/catalog/member-binary.gz?hash=...` | Authorized member gzip file; requires current gzip hash |
 
 ```sh
 curl 'https://cmu.courses/api/courses?search=systems&sort=relevance&page=1&page_size=20'

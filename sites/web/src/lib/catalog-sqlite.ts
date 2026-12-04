@@ -3,7 +3,8 @@ import { session } from "$lib/session";
 import { get } from "svelte/store";
 import { waitForCatalogAudience } from "./catalog-audience";
 import { CatalogAccessError } from "./catalog-access";
-import { downloadCatalog, CatalogDownloadError } from "./catalog-download";
+import { CatalogDownloadError } from "./catalog-download";
+import { loadCatalog, clearMemberCache } from "./catalog";
 export { CatalogAccessError } from "./catalog-access";
 import type { BindingSpec } from "@sqlite.org/sqlite-wasm";
 import searchSql from "./sql/course-search.sql?raw";
@@ -84,7 +85,7 @@ function requireBrowser() {
 }
 
 async function openCatalog(member: boolean, signal?: AbortSignal): Promise<CatalogConnection> {
-  const bytes = await downloadCatalog(member, signal);
+  const bytes = await loadCatalog(member, signal);
   signal?.throwIfAborted();
   const database = await workerCatalog(bytes);
   if (signal?.aborted === true) {
@@ -144,6 +145,7 @@ export function preloadCatalogs() {
       current.status === "unavailable" ||
       (current.status === "signed-in" && !current.canAccessMemberCatalog)
     ) {
+      if (current.status !== "unavailable") void clearMemberCache();
       void publicCatalog().catch(() => {});
     }
   });
