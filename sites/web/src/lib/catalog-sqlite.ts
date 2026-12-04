@@ -197,6 +197,7 @@ export async function queryMemberCatalog(sql: string, bind?: BindingSpec) {
 /** Typed catalog reads for use by frontend screens. */
 export const {
   listCourses,
+  getCourseOffering,
   streamCourses,
   listInstructors,
   streamInstructors,

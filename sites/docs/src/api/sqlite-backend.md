@@ -21,7 +21,7 @@ An explicit `CATALOG_DIR=data/catalog` selects a local import and disables remot
 - Browser downloads are gzipped SQLite snapshots, opened in memory by a SQLite WASM worker. The active reader does not use an OPFS cache or HTTP fallback. Existing tabs receive updates on reload. Account changes dispose the member database.
 - Catalog responses use `Cache-Control: private, no-store` and `Vary: Cookie`. The S3 encryption key never reaches the browser. Downloaded member bytes cannot be retracted.
 
-The snapshots contain default rows and the three newest terms. JSON catalog routes read the full history. The frontend does not automatically fetch historical terms absent from its snapshot.
+The snapshots contain default rows and the three newest terms. JSON catalog routes read the full history. Ranked search stays within the browser snapshot; expanding a card's section view fetches historical offerings absent from that snapshot through the full-history JSON endpoint.
 
 See [indexing and publishing](../courses-index/distribution.md) for building and uploading catalogs, and [catalog data](data.md) for their contents.
 

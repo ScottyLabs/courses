@@ -6,7 +6,7 @@ The SvelteKit application lives in `sites/web`. It uses Tailwind CSS and the sha
 
 | Route | Behavior |
 | -- | -- |
-| `/`, `/courses` | Ranked course search, filters, sorting, pagination, and course cards |
+| `/`, `/courses` | Ranked course search, filters, sorting, pagination, and expandable course cards |
 | `/profile/saved` | Searchable saved-course list using the same catalog/search components |
 | `/instructors` | Member-only name/department search and paginated results |
 | `/schedules` | Placeholder screen; schedule editing is not connected to the current UI |
@@ -20,7 +20,7 @@ Schedule, history, friend, and finals endpoints exist on the backend. Their pres
 
 The shared query in `src/lib/sql/course-search.sql` also powers Rust JSON search. Filter and sort the complete match set before pagination. Keep query values bound, and update shared fixtures when changing behavior. See [course search](api/search.md).
 
-Search has explicit loading, retry, and empty states. It does not fabricate preview courses or automatically fall back to HTTP. An unavailable historical term must be fetched through the JSON API rather than assumed to exist in the small browser snapshot.
+Search has explicit loading, retry, and empty states. It does not fabricate preview courses or automatically fall back to HTTP. The card semester picker supports multiple offerings, newest first, with the latest selected by default. Expanding sections reads covered terms from SQLite and fetches historical terms absent from the small browser snapshot through the JSON API. Section selection does not change the sidebar FCE aggregation window. Description expansion and prerequisite/corequisite popovers are independent controls; the popovers preserve source requirement text and link course references without claiming personal fulfillment.
 
 ## Sessions and saved courses
 
