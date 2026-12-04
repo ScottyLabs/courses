@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Refresh explicitly listed SCS GenEd categories from the official CMU catalog.
+"""Refresh public GenEd mappings from published Stellic academic definitions.
 
-This imports approved course lists, not inferred degree-audit rules. Broader
-department-based elective rules and other colleges require separate adapters.
+The default imports published college and degree-specific Stellic definitions.
+The optional SCS adapter refreshes the explicit official catalog course lists.
 """
 
 import argparse
@@ -12,7 +12,7 @@ import json
 import pathlib
 import re
 from html.parser import HTMLParser
-from urllib.request import urlopen
+import subprocess
 
 SOURCE = "https://coursecatalog.web.cmu.edu/schools-colleges/schoolofcomputerscience/general-education/"
 OUTPUT = pathlib.Path("crates/courses-index/catalog/geneds.json")
@@ -84,14 +84,29 @@ def extract(html):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", choices=["stellic", "scs"], default="stellic")
+    parser.add_argument("--exported-root", type=pathlib.Path, default=pathlib.Path("exported"))
+    parser.add_argument("--as-of", help="Eligibility term, e.g. S27 (required for Stellic)")
     parser.add_argument("--html", type=pathlib.Path, help="Previously downloaded official source")
     parser.add_argument("--output", type=pathlib.Path, default=OUTPUT)
     args = parser.parse_args()
+    if args.source == "scs" and args.output == OUTPUT:
+        parser.error("Use --output with a separate file for the narrower SCS-only source")
+    if args.source == "stellic":
+        if not args.as_of or not re.fullmatch(r"[SFM][0-9]{2}", args.as_of):
+            parser.error("--as-of requires a term such as S27")
+        from stellic_geneds import build
+        data = build(args.exported_root, args.as_of)
+        args.output.write_text(json.dumps(data, indent=2) + "\n")
+        print(f"Imported {len(data['categories'])} categories across {data['programs']} curricula")
+        return
     if args.html:
         raw = args.html.read_bytes()
     else:
-        with urlopen(SOURCE, timeout=45) as response:
-            raw = response.read()
+        raw = subprocess.check_output([
+            "curl", "--fail", "--silent", "--show-error", "--location",
+            "--max-time", "45", SOURCE,
+        ])
     data = {
         "source_url": SOURCE,
         "retrieved_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),

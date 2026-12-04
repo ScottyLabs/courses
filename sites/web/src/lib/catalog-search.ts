@@ -16,6 +16,36 @@ function decodeChoices(rows: unknown[]): FilterChoices["departments"] {
     return { id: row.id, name: row.name };
   });
 }
+function isRow(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+function field(row: unknown, key: string): string {
+  if (!isRow(row)) return "";
+  const value = row[key];
+  return typeof value === "string" ? value : "";
+}
+function decodeGeneds(rows: unknown[]): FilterChoices["geneds"] {
+  return decodeChoices(rows).map((choice, index) => {
+    const row = rows[index];
+    const parts = choice.name.split(":");
+    return {
+      id: choice.id,
+      name: choice.name,
+      college: field(row, "college")
+        ? field(row, "college")
+        : parts.length > 1
+          ? parts[0].trim()
+          : "Other",
+      curriculum: field(row, "curriculum") || "Approved courses",
+      category: field(row, "category")
+        ? field(row, "category")
+        : parts.length > 1
+          ? parts.slice(1).join(":").trim()
+          : choice.name,
+      eligibilityTerm: field(row, "eligibility_term"),
+    };
+  });
+}
 async function readFilters(query: Query, signal?: AbortSignal): Promise<FilterChoices> {
   signal?.throwIfAborted();
   const lookup = await query(
@@ -30,9 +60,14 @@ async function readFilters(query: Query, signal?: AbortSignal): Promise<FilterCh
       [],
     ),
   );
-  const geneds = decodeChoices(
+  const geneds = decodeGeneds(
     await query(
-      "SELECT id, coalesce(json_extract(payload_json, '$.name'), id) AS name FROM catalog_geneds ORDER BY name COLLATE NOCASE",
+      `SELECT id, coalesce(json_extract(payload_json, '$.name'), id) AS name,
+        json_extract(payload_json, '$.college') AS college,
+        json_extract(payload_json, '$.curriculum') AS curriculum,
+        json_extract(payload_json, '$.category') AS category,
+        json_extract(payload_json, '$.eligibility_term') AS eligibility_term
+       FROM catalog_geneds WHERE id NOT IN ('specific_sem','intermittent') ORDER BY name COLLATE NOCASE`,
       [],
     ),
   );

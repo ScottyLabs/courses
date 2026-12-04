@@ -1,5 +1,5 @@
 //! Public approved-course mappings, independent of Stellic scheduling flags.
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -9,6 +9,10 @@ struct Source {
     source_url: String,
     retrieved_at: String,
     source_sha256: String,
+    #[serde(default)]
+    course_sets: BTreeMap<String, BTreeSet<String>>,
+    #[serde(default)]
+    eligibility_term: Option<String>,
     categories: Vec<Category>,
 }
 
@@ -17,7 +21,16 @@ struct Category {
     id: String,
     college: String,
     category: String,
+    #[serde(default)]
+    curriculum: String,
+    #[serde(default)]
     courses: BTreeSet<String>,
+    #[serde(default)]
+    course_set: Option<String>,
+    #[serde(default)]
+    program_id: Option<u64>,
+    #[serde(default)]
+    audit_id: Option<u64>,
 }
 
 pub(super) fn apply(courses: &mut [Value]) -> Result<Vec<Value>> {
@@ -35,15 +48,23 @@ fn apply_source(courses: &mut [Value], raw: &str) -> Result<Vec<Value>> {
         .collect();
     let mut categories = Vec::new();
     for category in source.categories {
+        let approved = if let Some(key) = &category.course_set {
+            source
+                .course_sets
+                .get(key)
+                .context("missing GenEd course set")?
+        } else {
+            &category.courses
+        };
         ensure!(ids.insert(category.id.clone()), "duplicate GenEd category");
         ensure!(
             !category.id.is_empty()
                 && !category.college.is_empty()
                 && !category.category.is_empty()
-                && !category.courses.is_empty(),
+                && !approved.is_empty(),
             "empty GenEd category"
         );
-        let matched: Vec<_> = category.courses.intersection(&known).cloned().collect();
+        let matched: Vec<_> = approved.intersection(&known).cloned().collect();
         for code in &matched {
             memberships
                 .entry(code.clone())
@@ -54,10 +75,17 @@ fn apply_source(courses: &mut [Value], raw: &str) -> Result<Vec<Value>> {
             tracing::warn!(category = %category.id, "No approved GenEd courses in this catalog");
             continue;
         }
+        let label = if category.curriculum.is_empty() {
+            category.category.clone()
+        } else {
+            format!("{} - {}", category.curriculum, category.category)
+        };
         categories.push(json!({
             "id": category.id,
-            "name": format!("{}: {}", category.college, category.category),
+            "name": format!("{}: {label}", category.college),
             "college": category.college, "category": category.category,
+            "curriculum": category.curriculum, "eligibility_term": source.eligibility_term,
+            "program_id": category.program_id, "audit_id": category.audit_id,
             "courses": matched, "source_url": source.source_url,
             "retrieved_at": source.retrieved_at, "source_sha256": source.source_sha256,
         }));
@@ -78,13 +106,45 @@ mod tests {
     use super::*;
 
     #[test]
+    fn bundled_curricula_expand_shared_course_sets_without_inventing_unknown_courses() {
+        let mut courses = vec![json!({"code":"76-101"}), json!({"code":"15-112"})];
+        let categories = apply(&mut courses).unwrap();
+        assert!(
+            categories
+                .iter()
+                .any(|category| category["college"] == "Dietrich")
+        );
+        assert!(
+            categories
+                .iter()
+                .any(|category| category["college"] == "SCS")
+        );
+        assert!(categories.iter().all(|category| {
+            category["eligibility_term"]
+                .as_str()
+                .is_some_and(|term| term.len() == 3)
+        }));
+        assert!(
+            categories
+                .iter()
+                .all(|category| !category["curriculum"].as_str().unwrap().is_empty())
+        );
+        assert!(!courses[0]["gened_tags"].as_array().unwrap().is_empty());
+    }
+
+    #[test]
     fn approved_lists_replace_scheduling_flags_and_preserve_multiple_memberships() {
         let mut courses = vec![
             json!({"code":"85-110", "gened_tags":["specific_sem"]}),
             json!({"code":"76-101"}),
             json!({"code":"15-112", "gened_tags":["intermittent"]}),
         ];
-        let categories = apply(&mut courses).unwrap();
+        let fixture = json!({"source_url":"https://www.cmu.edu", "retrieved_at":"2026-12-04", "source_sha256":"fixture", "categories":[
+            {"id":"scs:writing","college":"SCS","category":"Writing","courses":["76-101"]},
+            {"id":"scs:1","college":"SCS","category":"Category 1","courses":["85-110"]},
+            {"id":"scs:1A","college":"SCS","category":"Category 1A","courses":["85-110"]}
+        ]});
+        let categories = apply_source(&mut courses, &fixture.to_string()).unwrap();
         assert!(
             categories
                 .iter()

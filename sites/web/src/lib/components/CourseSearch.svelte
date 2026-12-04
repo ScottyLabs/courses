@@ -2,6 +2,7 @@
   import { onMount, untrack } from 'svelte';
   import { replaceState } from '$app/navigation';
   import { emptyFilters, readSearchUrl, writeSearchUrl } from '$lib/search';
+  import { genedLabel } from '$lib/gened-labels';
   import type { CourseSummary, FilterChoices, SearchFilters, SearchSort } from '$lib/search';
   import { searchCourses, listSearchFilters } from '$lib/catalog-sqlite';
   import { loadSaved, setSaved } from '$lib/saved-courses';
@@ -113,13 +114,14 @@
     return () => { window.clearTimeout(timer); controller.abort(); };
   });
 
+  const selectedGened = $derived(choices.geneds.find(gened => gened.id === filters.gened));
   const chips = $derived([
     { key: 'department', label: choices.departments.find(department => department.id === filters.department)?.name || filters.department },
     { key: 'units', label: filters.minUnits && filters.minUnits === filters.maxUnits ? `${filters.minUnits} Units` : filters.minUnits || filters.maxUnits ? `${filters.minUnits || 0}-${filters.maxUnits || 'Any'} Units` : '' },
     { key: 'fce', label: $canAccessMemberData && (filters.minFce || filters.maxFce) ? `FCE ${filters.minFce || 0}-${filters.maxFce || 5}` : '' },
     { key: 'offeredIn', label: filters.offeredIn },
     { key: 'level', label: filters.level ? `${filters.level} Level` : '' },
-    { key: 'gened', label: choices.geneds.find(gened => gened.id === filters.gened)?.name || filters.gened }
+    { key: 'gened', label: selectedGened ? genedLabel(selectedGened) : filters.gened }
   ].filter(chip => chip.label));
 
   function update(key: string, value: string) {
@@ -233,7 +235,7 @@
   select { width: 184px; height: 36px; padding: 6px 34px 6px 12px; border: 1px solid var(--color-fg-light-gray); border-radius: 8px; color: var(--color-fg-black); background: white url('/design/search/chevron-down.svg') no-repeat right 10px center / 20px; font-size: 14px; font-weight: 400; cursor: pointer; }
   select:focus-visible { outline: 2px solid #0d89be; outline-offset: 2px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .chips button { display: flex; align-items: center; gap: 4px; height: 25px; padding: 4px 8px; border: 1px solid #d6d6d6; border-radius: 4px; font-size: 12px; font-weight: 500; color: #1e1e1e; cursor: pointer; }
+  .chips button { display: flex; align-items: center; gap: 4px; min-height: 25px; max-width: 100%; text-align: left; padding: 4px 8px; border: 1px solid #d6d6d6; border-radius: 4px; font-size: 12px; font-weight: 500; color: #1e1e1e; cursor: pointer; }
   .results { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 24px; background: var(--color-bg-secondary); }
   .results::-webkit-scrollbar { width: 4px; }
   .results::-webkit-scrollbar-thumb { border-radius: 32px; background: #808080; }

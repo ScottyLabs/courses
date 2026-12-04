@@ -244,7 +244,14 @@ void test("GenEd IDs filter both audiences independently of display labels and c
       SET payload_json=json_set(payload_json,'$.gened_tags',json('["scs:breadth-1"]'))
       WHERE code='15-200'`);
     assert.deepEqual((await reader.listSearchFilters()).geneds, [
-      { id: "scs:breadth-1", name: "SCS: Cognition, Choice and Behavior" },
+      {
+        id: "scs:breadth-1",
+        name: "SCS: Cognition, Choice and Behavior",
+        college: "SCS",
+        curriculum: "Approved courses",
+        category: "Cognition, Choice and Behavior",
+        eligibilityTerm: "",
+      },
     ]);
     await Promise.all(
       (["public", "member"] as const).map(async (audience) => {

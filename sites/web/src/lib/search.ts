@@ -87,7 +87,14 @@ export type SearchPage = {
 };
 export type FilterChoices = {
   departments: { id: string; name: string }[];
-  geneds: { id: string; name: string }[];
+  geneds: {
+    id: string;
+    name: string;
+    college: string;
+    curriculum: string;
+    category: string;
+    eligibilityTerm: string;
+  }[];
 };
 
 function filterNumber(text: string, min: number, max: number) {
