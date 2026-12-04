@@ -1,4 +1,6 @@
 //! Central department labels, including legacy prefixes retained in course history.
+use anyhow::{Context, Result};
+use rusqlite::{Transaction, params};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -40,6 +42,27 @@ pub(super) fn apply(courses: &mut [Value]) -> Vec<String> {
         .collect()
 }
 
+/// Include the complete mapping in every catalog, independently of course/term coverage.
+pub(super) fn write(tx: &Transaction<'_>, courses: &[Value]) -> Result<()> {
+    let mut insert =
+        tx.prepare("INSERT OR IGNORE INTO catalog_departments(code,name) VALUES(?,?)")?;
+    for (code, name) in names() {
+        insert.execute(params![code, name])?;
+    }
+    // Unknown departments still join to a usable code fallback and are audited by apply().
+    for course in courses {
+        insert.execute(params![
+            course["department_code"]
+                .as_str()
+                .context("missing department code")?,
+            course["department"]
+                .as_str()
+                .context("missing department name")?,
+        ])?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -69,6 +92,20 @@ mod tests {
         assert!(warnings[0].contains("01"));
         assert_eq!(courses[0]["department"], "01");
         assert_eq!(courses[1]["department_code"], "01");
+        let mut db = rusqlite::Connection::open_in_memory().unwrap();
+        let tx = db.transaction().unwrap();
+        tx.execute_batch(include_str!("../../catalog/schema.sql"))
+            .unwrap();
+        write(&tx, &courses).unwrap();
+        assert_eq!(
+            tx.query_row(
+                "SELECT name FROM catalog_departments WHERE code='01'",
+                [],
+                |row| row.get::<_, String>(0)
+            )
+            .unwrap(),
+            "01"
+        );
     }
     #[test]
     fn names_and_codes_reach_sql_payloads_and_both_audiences() {
@@ -88,6 +125,31 @@ mod tests {
             let db = rusqlite::Connection::open(output.join(file)).unwrap();
             let (name,payload)=db.query_row("SELECT department,payload_json FROM catalog_courses WHERE term_id='' AND code='37-120'",[],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?))).unwrap();
             assert_eq!(name, "Qatar Campus-Wide Studies");
+            assert_eq!(
+                db.query_row(
+                    "SELECT name FROM catalog_departments WHERE code='37'",
+                    [],
+                    |row| row.get::<_, String>(0)
+                )
+                .unwrap(),
+                name
+            );
+            assert_eq!(
+                db.query_row("SELECT count(*) FROM catalog_departments", [], |row| row
+                    .get::<_, i64>(0))
+                    .unwrap(),
+                names().len() as i64
+            );
+            assert_eq!(db.query_row("SELECT count(*) FROM catalog_coverage WHERE dataset='departments' AND term_id=''", [], |row| row.get::<_, i64>(0)).unwrap(), 1);
+            assert_eq!(
+                db.query_row(
+                    "SELECT name FROM catalog_departments WHERE code='70'",
+                    [],
+                    |row| row.get::<_, String>(0)
+                )
+                .unwrap(),
+                "Business Administration (Undergraduate)"
+            );
             let payload: Value = serde_json::from_str(&payload).unwrap();
             assert_eq!(payload["department_code"], "37");
             assert_eq!(payload["department"], name);

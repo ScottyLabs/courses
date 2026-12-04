@@ -1,5 +1,6 @@
 CREATE TABLE catalog_metadata(schema_version INTEGER); INSERT INTO catalog_metadata VALUES(1);
 CREATE TABLE catalog_coverage(dataset TEXT,term_id TEXT,PRIMARY KEY(dataset,term_id));
+CREATE TABLE catalog_departments(code TEXT PRIMARY KEY NOT NULL,name TEXT NOT NULL);
 CREATE TABLE catalog_terms(id TEXT PRIMARY KEY,sort_order INTEGER,payload_json TEXT);
 CREATE TABLE catalog_courses(term_id TEXT,code TEXT,name TEXT,description TEXT,department TEXT,level INTEGER,units REAL,offered_in TEXT,overall_course REAL,pagerank REAL NOT NULL CHECK(pagerank > 0 AND pagerank <= 1),payload_json TEXT,PRIMARY KEY(term_id,code));
 CREATE TABLE catalog_instructors(id TEXT PRIMARY KEY,name TEXT,department TEXT,payload_json TEXT);

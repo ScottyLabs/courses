@@ -171,7 +171,7 @@ fn write_audience(catalog: &Catalog, output: &Path, audience: &str) -> Result<()
     let tx = db.transaction()?;
     tx.execute_batch(include_str!("../catalog/schema.sql"))?;
     let coverage = "INSERT INTO catalog_coverage VALUES(?,?)";
-    for dataset in ["terms", "courses", "geneds"] {
+    for dataset in ["terms", "courses", "geneds", "departments"] {
         tx.execute(coverage, params![dataset, ""])?;
     }
     if member {
@@ -334,6 +334,7 @@ fn write_audience(catalog: &Catalog, output: &Path, audience: &str) -> Result<()
             params![gened["id"].as_str(), gened.to_string()],
         )?;
     }
+    departments::write(&tx, &catalog.courses)?;
     search::build(&tx)?;
     tx.commit()?;
     let integrity: String = db.query_row("PRAGMA integrity_check", [], |row| row.get(0))?;
