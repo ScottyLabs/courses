@@ -13,7 +13,7 @@ use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
     path::PathBuf,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, OnceLock},
 };
 
 pub async fn catalog_snapshot(
@@ -57,6 +57,7 @@ pub struct Backend {
     pub catalog: PathBuf,
     users: Arc<Mutex<Connection>>,
     pub origin: String,
+    snapshot_ids: Arc<[OnceLock<snapshots::SnapshotIdentity>; 2]>,
 }
 impl Backend {
     pub fn open(catalog: PathBuf, users: PathBuf, origin: String) -> anyhow::Result<Self> {
@@ -76,6 +77,7 @@ CREATE TABLE IF NOT EXISTS friend_invites(token TEXT PRIMARY KEY,owner TEXT NOT 
 PRAGMA user_version=3;")?;
         Ok(Self {
             catalog,
+            snapshot_ids: Arc::new([OnceLock::new(), OnceLock::new()]),
             users: Arc::new(Mutex::new(db)),
             origin: origin.trim_end_matches('/').to_owned(),
         })
@@ -105,7 +107,14 @@ PRAGMA user_version=3;")?;
                 ));
             }
         }
+        for member in [false, true] {
+            snapshots::identity(self, member)?;
+        }
         Ok(())
+    }
+    pub(crate) fn set_catalog(&mut self, path: PathBuf) {
+        self.catalog = path;
+        self.snapshot_ids = Arc::new([OnceLock::new(), OnceLock::new()]);
     }
     fn db(&self, member: bool) -> Result<Connection, ApiError> {
         Connection::open_with_flags(
@@ -168,14 +177,17 @@ pub async fn guard(Extension(b): Extension<Backend>, req: Request, next: Next) -
     let mut response = next.run(req).await;
     response
         .headers_mut()
-        .insert(header::CACHE_CONTROL, "private, no-store".parse().unwrap());
+        .entry(header::CACHE_CONTROL)
+        .or_insert("private, no-store".parse().unwrap());
     response
         .headers_mut()
-        .insert(header::VARY, "Cookie".parse().unwrap());
+        .append(header::VARY, "Cookie".parse().unwrap());
     response
 }
 
 mod catalog;
+mod snapshots;
+pub use snapshots::{binary, member_binary, version};
 mod personal;
 mod search;
 

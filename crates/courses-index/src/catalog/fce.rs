@@ -173,7 +173,7 @@ mod tests {
                 db.query_row("SELECT count(*) FROM catalog_fces", [], |r| r
                     .get::<_, i64>(0))
                     .unwrap(),
-                4
+                if file == "member.sqlite" { 4 } else { 0 }
             );
             let payload: String = db
                 .query_row(
@@ -187,6 +187,21 @@ mod tests {
             assert_eq!(payload["fce"]["hrs_per_week"], 7.0);
             assert!(payload["fce"]["overall_teaching"].is_null());
             assert_eq!(payload["fce"]["terms"], json!(["S26"]));
+            if file == "member-browser.sqlite" {
+                assert_eq!(
+                    db.query_row("SELECT count(*) FROM catalog_fce_summary", [], |r| r
+                        .get::<_, i64>(0))
+                        .unwrap(),
+                    0
+                );
+                assert!(
+                    db.query_row("SELECT count(*) FROM catalog_fce_aggregates", [], |r| r
+                        .get::<_, i64>(0))
+                        .unwrap()
+                        > 0
+                );
+                continue;
+            }
             let no_responses: String = db
                 .query_row(
                     "SELECT payload_json FROM catalog_fces WHERE section='C'",

@@ -8,7 +8,7 @@ The SQLite pipeline reads Stellic exports under `exported/<AndrewID>/courses_his
 | -- | -- |
 | `public.sqlite` | Full course history, descriptions, prerequisites, units, gen eds, weekly meeting times, PageRank, department lookup, text index |
 | `member.sqlite` | Full history plus instructor identities, locations, available Stellic program trees and syllabus URLs; FCE tables when populated |
-| `public-browser.sqlite`, `member-browser.sqlite` | Default course rows and three newest terms; no program bodies |
+| `public-browser.sqlite`, `member-browser.sqlite` | Default course rows and three newest terms; no program bodies or raw FCE observations |
 | `*-browser.sqlite.gz` | Compressed browser snapshots |
 | `report.json` | Current build counts, term/date coverage, PageRank statistics, warnings |
 | `inventory.json` | Input paths, sizes, modification times, and SHA-256 hashes |

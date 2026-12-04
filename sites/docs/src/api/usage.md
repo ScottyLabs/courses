@@ -18,7 +18,7 @@ The web app's API is same-origin at `https://cmu.courses/api`. In local developm
 | `GET /api/programs?search=...` | Available program summaries; public catalog is currently empty |
 | `GET /api/programs/{id}` | Program tree when available to the caller |
 | `GET /api/catalog/version` | Hash, size, format, schema version, audience |
-| `GET /api/catalog/binary` | Gzipped browser SQLite; public without a member session, member with one |
+| `GET /api/catalog/binary` | Gzipped public browser SQLite, independent of sign-in |
 | `GET /api/catalog/member-binary` | Explicit member-only browser snapshot |
 
 ```sh

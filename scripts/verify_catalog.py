@@ -107,7 +107,12 @@ for audience in ["public", "member"]:
             expected_links = report["syllabus_links"] if audience == "member" else 0
             check_syllabus_table(browser, expected_links)
         if "fce_rows" in report:
-            assert browser.execute("SELECT count(*) FROM catalog_fces").fetchone()[0] == expected_fces
+            trimmed = report.get("browser_projection_version", 1) >= 2
+            assert browser.execute("SELECT count(*) FROM catalog_fces").fetchone()[0] == (0 if trimmed else expected_fces)
+            if trimmed:
+                assert browser.execute("SELECT count(*) FROM catalog_fce_summary").fetchone()[0] == 0
+                query = "SELECT * FROM catalog_fce_aggregates ORDER BY course_code, semesters, seasons"
+                assert browser.execute(query).fetchall() == db.execute(query).fetchall()
             if audience == "public":
                 assert browser.execute("SELECT count(*) FROM catalog_courses WHERE overall_course IS NOT NULL").fetchone()[0] == 0
         for term, raw in browser.execute("SELECT term_id,payload_json FROM catalog_courses"):

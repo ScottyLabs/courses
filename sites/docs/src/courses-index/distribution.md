@@ -46,7 +46,7 @@ The importer reads Stellic course/section/program exports and Canvas URL records
 
 Only URLs are stored; downloads come from CMU Canvas. The public database excludes them. Older `.url` page exports also work; old local PDF/DOC files are ignored. Run [syllabus scraping](../courses-scraper/running.md#syllabus-links) before indexing to populate links. Missing exports produce zero syllabus links in `report.json`.
 
-Member catalogs retain FCE observations in `catalog_fces` and response-weighted course summaries. The indexer builds the rating/workload search windows before generating browser snapshots. Public artifacts contain no FCE observations, summaries, or numeric aggregates. LDAP output is not imported.
+Full member catalogs retain FCE observations in `catalog_fces` and response-weighted course summaries. Browser snapshots omit raw observations and intermediate `catalog_fce_summary` rows, retaining the materialized rating/workload windows and embedded course summaries. The indexer builds the rating/workload search windows before generating browser snapshots. Public artifacts contain no FCE observations, summaries, or numeric aggregates. LDAP output is not imported.
 
 ## Encrypted FCE source
 
@@ -60,4 +60,4 @@ secretspec --reason 'Publish encrypted FCE source' run \
 
 The publisher validates the CSV, gzip-compresses it, and encrypts it with AES-256-GCM, a fresh nonce, and the FCE format marker as authenticated data. Only ciphertext is uploaded to `sources/fce/<id>/fces.csv.enc`. `sources/fce/latest.json` advances only after the upload succeeds. Builds check ciphertext/plaintext hashes, authenticated decryption, headers, size limits, and row count. A wrong key or failed download aborts the build.
 
-`report.json` records `fce_rows` and the source plaintext SHA-256 for provenance. The verifier checks FCE row counts in full/browser member databases and absence from public files. Existing catalogs need rebuilding and publishing to receive these observations; pushing code alone does not update catalog data.
+`report.json` records `fce_rows` and the source plaintext SHA-256 for provenance. The verifier checks raw FCE row counts in full member databases, absence of raw/intermediate rows from browser projections, equality of precomputed windows with the full catalog, and absence of private metrics from public files. `browser_projection_version: 2` in the report identifies the trimmed projection; older releases remain verifiable. Existing catalogs need rebuilding and publishing to receive these observations; pushing code alone does not update catalog data.

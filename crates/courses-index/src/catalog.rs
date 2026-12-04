@@ -160,6 +160,7 @@ fn write_report(catalog: &Catalog, source: &Path, output: &Path) -> Result<()> {
         "programs": programs.len(),
         "syllabus_links": catalog.syllabi.len(),
         "pagerank": catalog.pagerank, "search_index_version": 1,
+        "browser_projection_version": 2,
         "fce_rows": catalog.fces.len(), "fce_source_sha256": catalog.fce_source_sha256,
         "section_dates": [audit.section_dates.first(), audit.section_dates.last()],
         "offering_years": [audit.offering_years.first(), audit.offering_years.last()],
@@ -391,7 +392,10 @@ fn write_audience(catalog: &Catalog, output: &Path, audience: &str) -> Result<()
         ),
         params_from_iter(&keep),
     )?;
-    browser.execute_batch("DELETE FROM programs; VACUUM;")?;
+    // Browser queries use materialized FCE windows, never the raw observations or the intermediate per-term summary. Keep the full server catalog intact.
+    browser.execute_batch(
+        "DELETE FROM programs; DELETE FROM catalog_fces; DELETE FROM catalog_fce_summary; VACUUM;",
+    )?;
     drop(browser);
     let browser_path = output.join(format!("{audience}-browser.sqlite"));
     browser_file.persist(&browser_path)?;

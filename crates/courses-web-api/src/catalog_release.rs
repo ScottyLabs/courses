@@ -59,7 +59,7 @@ pub(crate) fn activate(
     if next.catalog == path {
         return Ok(false);
     }
-    next.catalog = path;
+    next.set_catalog(path);
     next.ready()
         .map_err(|e| anyhow::anyhow!("Catalog not ready: {}", e.1))?;
     *current.write().unwrap() = next;

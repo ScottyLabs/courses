@@ -49,7 +49,8 @@
   });
 
   $effect(() => {
-    if (!ready) return;
+    if (!ready || $session.status === 'loading') return;
+    $canAccessMemberData;
     revision;
     const controller = new AbortController();
     choicesError = '';
@@ -193,7 +194,7 @@
       {#if choicesError}<p class="data-notice" role="alert">{choicesError} <button onclick={() => revision++}>Retry filter choices</button></p>{/if}
       {#if savedError}<p class="data-notice" role="alert">{savedError} <button onclick={() => revision++}>Retry saved courses</button></p>{/if}
       {#if saveError}<p class="data-notice" role="alert">{saveError}</p>{/if}
-      {#if loading}<p class="data-notice" role="status">Searching courses...</p>
+      {#if loading}<p class="data-notice" role="status">Loading courses...</p>
       {:else if error}<p class="data-notice" role="alert">{error} <button onclick={() => { void refreshSession(); revision++; }}>Retry</button></p>
       {:else if !(display === 'saved' && savedError)}
         {#if !pagerankAvailable && sortBy === 'relevance'}<p class="data-notice">This catalog has no PageRank scores yet. Results use text relevance until the catalog is rebuilt.</p>{/if}

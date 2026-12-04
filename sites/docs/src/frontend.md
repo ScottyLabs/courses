@@ -24,7 +24,7 @@ Search has explicit loading, retry, and empty states. It does not fabricate prev
 
 ## Sessions and saved courses
 
-The root layout checks `GET /auth/status`, refreshes it on focus/visibility changes, and preloads the public catalog. Signed-out status returns `name: null`; confirmed member access permits the member download. Session changes cancel member downloads, terminate the old member worker, and clear member search results. Sign-in and sign-out navigate to `/auth/login` and `/auth/logout`.
+The root layout checks `GET /auth/status`, refreshes it on focus/visibility changes, then preloads exactly one catalog: member for an authorized member, public otherwise. The UI renders immediately while the results area shows loading. Downloads use HTTP ETags to revalidate cached bytes; unchanged releases return `304` instead of retransferring SQLite. Signed-out status returns `name: null`; confirmed member access permits the member download. Session changes cancel member downloads, terminate the old member worker, and clear member search results. Sign-in and sign-out navigate to `/auth/login` and `/auth/logout`.
 
 `saved-courses.ts` uses `cmucourses-saved` in localStorage for anonymous stars and `/api/profile/courses` for member stars. The two lists are separate; there is no automatic local-to-account merge.
 

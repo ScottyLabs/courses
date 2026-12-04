@@ -1,6 +1,7 @@
 import { browser } from "$app/environment";
 import { session } from "$lib/session";
 import { get } from "svelte/store";
+import { waitForCatalogAudience } from "./catalog-audience";
 import type { BindingSpec } from "@sqlite.org/sqlite-wasm";
 import searchSql from "./sql/course-search.sql?raw";
 import { createCatalogReader } from "./catalog-reader";
@@ -96,7 +97,8 @@ function requireBrowser() {
 async function openCatalog(member: boolean, signal?: AbortSignal): Promise<CatalogConnection> {
   const response = await fetch(member ? "/api/catalog/member-binary" : "/api/catalog/binary", {
     credentials: member ? "same-origin" : "omit",
-    cache: member ? "no-store" : "default",
+    // Revalidate the content ETag; fetch supplies cached bytes after a 304.
+    cache: "no-cache",
     signal,
   });
   if (!response.ok) {
@@ -155,11 +157,16 @@ function clearMemberCatalog() {
 
 export function preloadCatalogs() {
   // A later query retries a failed preload.
-  void publicCatalog().catch(() => {});
   const unsubscribe = session.subscribe((current) => {
     clearMemberCatalog();
     if (current.status === "signed-in" && current.canAccessMemberCatalog) {
       void memberCatalog().database.catch(() => {});
+    } else if (
+      current.status === "signed-out" ||
+      current.status === "unavailable" ||
+      (current.status === "signed-in" && !current.canAccessMemberCatalog)
+    ) {
+      void publicCatalog().catch(() => {});
     }
   });
   window.addEventListener("pagehide", clearMemberCatalog);
@@ -170,9 +177,11 @@ export function preloadCatalogs() {
   };
 }
 
-/** Run a parameterized query against the public catalog. */
+/** Read catalog data from the session-selected snapshot, sharing one worker. */
 export async function queryCatalog(sql: string, bind?: BindingSpec) {
   requireBrowser();
+  const member = await waitForCatalogAudience(session);
+  if (member) return queryMemberCatalog(sql, bind);
   return (await publicCatalog()).selectObjects(sql, bind);
 }
 
@@ -184,7 +193,10 @@ export async function queryMemberCatalog(sql: string, bind?: BindingSpec) {
   try {
     const database = await load.database;
     load.request.signal.throwIfAborted();
-    return await database.selectObjects(sql, bind);
+    const rows = await database.selectObjects(sql, bind);
+    load.request.signal.throwIfAborted();
+    requireMemberAccess();
+    return rows;
   } catch (error) {
     if (load.request.signal.aborted) {
       requireMemberAccess();

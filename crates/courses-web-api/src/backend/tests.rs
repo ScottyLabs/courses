@@ -1,5 +1,5 @@
 use super::*;
-fn fixture() -> Backend {
+pub(super) fn fixture() -> Backend {
     let root = std::env::temp_dir().join(format!("courses-test-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&root).unwrap();
     for audience in ["public", "member"] {
@@ -334,29 +334,46 @@ async fn anonymous_cannot_read_instructors_or_personal_data() {
     std::fs::remove_dir_all(&b.catalog).unwrap();
 }
 #[tokio::test]
-async fn member_snapshot_requires_verified_access() {
+async fn member_snapshot_requires_access_even_when_cached() {
     let b = fixture();
     std::fs::write(b.catalog.join("public-browser.sqlite.gz"), b"public").unwrap();
     std::fs::write(b.catalog.join("member-browser.sqlite.gz"), b"member").unwrap();
 
+    for audience in ["public", "member"] {
+        std::fs::write(
+            b.catalog.join(format!("{audience}-browser.sqlite")),
+            audience,
+        )
+        .unwrap();
+    }
     for status in [StatusCode::UNAUTHORIZED, StatusCode::FORBIDDEN] {
         assert_eq!(
-            member_binary(Err(status), Extension(b.clone()))
-                .await
-                .unwrap_err()
-                .0,
+            member_binary(
+                Err(status),
+                Extension(b.clone()),
+                axum::http::HeaderMap::from_iter([(header::IF_NONE_MATCH, "*".parse().unwrap())])
+            )
+            .await
+            .unwrap_err()
+            .0,
             status
         );
-        let response = binary(Err(status), Extension(b.clone())).await.unwrap();
+        let response = binary(Extension(b.clone()), axum::http::HeaderMap::new())
+            .await
+            .unwrap();
         let body = axum::body::to_bytes(response.into_body(), 1024)
             .await
             .unwrap();
         assert_eq!(&body[..], b"public");
     }
 
-    let response = member_binary(user("alice"), Extension(b.clone()))
-        .await
-        .unwrap();
+    let response = member_binary(
+        user("alice"),
+        Extension(b.clone()),
+        axum::http::HeaderMap::new(),
+    )
+    .await
+    .unwrap();
     let body = axum::body::to_bytes(response.into_body(), 1024)
         .await
         .unwrap();

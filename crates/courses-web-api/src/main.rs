@@ -204,7 +204,6 @@ async fn build_app(oidc_config: OidcConfig) -> Result<Router> {
         .layer(login_layer)
         // Public catalog routes choose a sanitized database; private handlers require CMU identity.
         .route("/api/catalog/version", get(backend::version))
-        .route("/api/catalog/binary", get(backend::binary))
         .route("/api/catalog/member-binary", get(backend::member_binary))
         .route("/api/terms", get(backend::terms))
         .route("/api/courses", get(backend::courses))
@@ -284,7 +283,7 @@ async fn build_app(oidc_config: OidcConfig) -> Result<Router> {
         .routes(routes!(logout))
         .layer(axum::middleware::from_fn(backend::guard))
         .layer(axum::middleware::from_fn_with_state(
-            catalog_state,
+            catalog_state.clone(),
             backend::catalog_snapshot,
         ))
         .layer(axum::extract::DefaultBodyLimit::max(128 * 1024))
@@ -294,7 +293,15 @@ async fn build_app(oidc_config: OidcConfig) -> Result<Router> {
         .layer(Extension(auth_config))
         .split_for_parts();
 
+    // The public binary never enters session/OIDC middleware: it is safe to share between visitors and cannot acquire a refreshed session cookie.
+    let public_catalog = axum::Router::new()
+        .route("/api/catalog/binary", get(backend::binary))
+        .layer(axum::middleware::from_fn_with_state(
+            catalog_state,
+            backend::catalog_snapshot,
+        ));
     let router = router
+        .merge(public_catalog)
         .merge(Scalar::with_url("/api/scalar", api.clone()))
         .route(
             "/api/openapi.json",
