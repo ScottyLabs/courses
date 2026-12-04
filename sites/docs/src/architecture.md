@@ -23,7 +23,7 @@ Browser snapshots contain default course rows and the three newest terms, withou
 
 Schedules, saved courses, history, friends, and imported finals use a separate persistent SQLite database. Writes always go through authenticated API handlers. Catalog rebuilding and publication never touch that database.
 
-OIDC establishes the session; member access additionally depends on the server's identity checks. Public exports physically omit restricted fields. Browser visibility is not an authorization boundary. Sessions currently use an in-memory store, so restarts require sign-in again. The personal database is intended for one service instance.
+A validated session from the configured CMU OIDC provider establishes membership. The provider controls admission, without an additional application email-verification check. Public exports physically omit restricted fields. Browser visibility is not an authorization boundary. Sessions currently use an in-memory store, so restarts require sign-in again. The personal database is intended for one service instance.
 
 ## Services
 

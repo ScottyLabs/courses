@@ -1,4 +1,4 @@
-//! OIDC authentication: verified CMU email claims establish membership, and the `CurrentUser` extractor turns a valid session into an authenticated principal (or a `401`).
+//! The configured CMU OAuth provider establishes membership. A validated OIDC session is sufficient; optional email metadata does not introduce a second verification step.
 
 use axum::{
     Extension, Json,
@@ -58,28 +58,25 @@ where
         let claims = OidcClaims::<GroupClaims>::from_request_parts(parts, state)
             .await
             .map_err(|_| StatusCode::UNAUTHORIZED)?;
-        let user_info = OidcUserInfo::<GroupClaims>::from_request_parts(parts, state)
-            .await
-            .map_err(|_| StatusCode::UNAUTHORIZED)?;
-
-        // Only a verified university email from the configured, verified OIDC issuer is accepted. The provider may place email claims in UserInfo rather than the ID token; require the subjects to match before using them.
-        let email = verified_identity_email(
-            claims.subject().as_str(),
-            claims.email().map(|email| email.as_str()),
-            claims.email_verified() == Some(true),
-            user_info.standard_claims.subject().as_str(),
-            user_info
-                .standard_claims
-                .email()
-                .map(|email| email.as_str()),
-            user_info.standard_claims.email_verified() == Some(true),
-        )
-        .ok_or(StatusCode::FORBIDDEN)?;
+        // OidcClaims is installed only after the middleware validates the configured issuer's session. UserInfo is optional metadata, never a membership gate.
+        let user_info = parts
+            .extensions
+            .get::<OidcUserInfo<GroupClaims>>()
+            .filter(|info| info.standard_claims.subject() == claims.subject());
+        let email = claims.email().map(|email| email.as_str()).or_else(|| {
+            user_info.and_then(|info| info.standard_claims.email().map(|email| email.as_str()))
+        });
         let subject = claims.subject().to_string();
         let name = display_name(&claims);
         let groups = claims.additional_claims().groups.clone();
 
-        let andrew_id = email.split('@').next().unwrap().to_ascii_lowercase();
+        let andrew_id = profile_identifier(
+            &subject,
+            email,
+            claims
+                .preferred_username()
+                .map(|username| username.as_str()),
+        );
         Ok(CurrentUser {
             andrew_id,
             subject,
@@ -141,20 +138,11 @@ pub struct UserInfo {
 )]
 pub async fn me(
     user: Result<CurrentUser, StatusCode>,
-    claims: Option<OidcClaims<GroupClaims>>,
-    user_info: Option<OidcUserInfo<GroupClaims>>,
     Extension(auth): Extension<Arc<AuthConfig>>,
     Extension(backend): Extension<crate::backend::Backend>,
 ) -> Result<Json<UserInfo>, crate::backend::ApiError> {
     let user = user.map_err(|status| {
-        let message = match (claims.as_ref(), user_info.as_ref()) {
-            (Some(c), Some(info)) if c.subject() != info.standard_claims.subject() => "Your identity provider returned conflicting identities. Sign out and try again.",
-            (Some(c), Some(info)) if c.email().is_none() && info.standard_claims.email().is_none() => "Your identity provider did not supply an email address. Contact ScottyLabs to enable the email claim.",
-            (Some(c), Some(info)) if c.email_verified() != Some(true) && info.standard_claims.email_verified() != Some(true) => "Your identity provider has not verified your email address. Verify it through ScottyLabs sign-in before accessing CMU member data.",
-            (Some(_), Some(_)) => "Sign in with a verified CMU email address to access member data.",
-            _ => "Sign in with CMU to access your account.",
-        };
-        crate::backend::ApiError(status, message.into())
+        crate::backend::ApiError(status, "Sign in with CMU to access your account.".into())
     })?;
     crate::backend::register_user(&backend, &user)?;
     Ok(Json(UserInfo {
@@ -165,39 +153,14 @@ pub async fn me(
     }))
 }
 
-fn verified_cmu_email(email: Option<&str>, verified: bool) -> bool {
-    verified
-        && email.is_some_and(|email| {
-            email
-                .to_ascii_lowercase()
-                .rsplit_once('@')
-                .is_some_and(|(local, domain)| {
-                    !local.is_empty() && (domain == "cmu.edu" || domain.ends_with(".cmu.edu"))
-                })
-        })
-}
-
-fn verified_identity_email<'a>(
-    token_subject: &str,
-    token_email: Option<&'a str>,
-    token_verified: bool,
-    user_info_subject: &str,
-    user_info_email: Option<&'a str>,
-    user_info_verified: bool,
-) -> Option<&'a str> {
-    if token_subject != user_info_subject {
-        return None;
-    }
-    [
-        (token_email, token_verified),
-        (user_info_email, user_info_verified),
-    ]
-    .into_iter()
-    .find_map(|(email, verified)| {
-        verified_cmu_email(email, verified)
-            .then_some(email)
-            .flatten()
-    })
+fn profile_identifier(subject: &str, email: Option<&str>, username: Option<&str>) -> String {
+    email
+        .and_then(|value| value.split_once('@').map(|(local, _)| local))
+        .filter(|value| !value.trim().is_empty())
+        .or(username.filter(|value| !value.trim().is_empty()))
+        .unwrap_or(subject)
+        .trim()
+        .to_ascii_lowercase()
 }
 
 #[cfg(test)]
@@ -221,29 +184,64 @@ mod tests {
         );
     }
 
-    #[test]
-    fn university_identity_requires_verified_exact_domain() {
-        assert!(verified_cmu_email(Some("user@andrew.cmu.edu"), true));
-        assert!(verified_cmu_email(Some("user@CMU.EDU"), true));
-        assert!(!verified_cmu_email(Some("user@cmu.edu.evil.test"), true));
-        assert!(!verified_cmu_email(Some("user@notcmu.edu"), true));
-        assert!(!verified_cmu_email(Some("user@cmu.edu"), false));
-        assert!(!verified_cmu_email(None, true));
+    fn claims(metadata: serde_json::Value) -> OidcClaims<GroupClaims> {
+        let mut value = serde_json::json!({
+            "iss": "https://configured-cmu-issuer.example", "sub": "stable-subject",
+            "aud": "courses", "exp": 4102444800_i64, "iat": 1700000000,
+            "name": "Test Member", "groups": ["/courses/member"]
+        });
+        value
+            .as_object_mut()
+            .unwrap()
+            .extend(metadata.as_object().unwrap().clone());
+        OidcClaims(serde_json::from_value(value).unwrap())
+    }
+
+    #[tokio::test]
+    async fn cmu_oauth_sessions_grant_membership_without_email_verification_or_user_info() {
+        for metadata in [
+            serde_json::json!({"email": "user@cmu.edu", "email_verified": false}),
+            serde_json::json!({"email": "user@cmu.edu"}),
+            serde_json::json!({"preferred_username": "user"}),
+            serde_json::json!({}),
+        ] {
+            let claims = claims(metadata);
+            let mut request = axum::http::Request::new(());
+            request.extensions_mut().insert(claims.clone());
+            let (mut parts, _) = request.into_parts();
+            let user = CurrentUser::from_request_parts(&mut parts, &())
+                .await
+                .unwrap();
+            assert_eq!(user.subject, "stable-subject");
+            assert_eq!(user.name, "Test Member");
+            assert!(
+                status(Some(claims), Ok(user))
+                    .await
+                    .0
+                    .can_access_member_catalog
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn missing_oauth_session_is_unauthorized() {
+        let (mut parts, _) = axum::http::Request::new(()).into_parts();
+        assert!(matches!(
+            CurrentUser::from_request_parts(&mut parts, &()).await,
+            Err(StatusCode::UNAUTHORIZED)
+        ));
     }
 
     #[test]
-    fn user_info_email_requires_matching_subject_and_verification() {
+    fn profile_metadata_is_optional_and_does_not_replace_subject_ownership() {
         assert_eq!(
-            verified_identity_email("123", None, false, "123", Some("user@cmu.edu"), true),
-            Some("user@cmu.edu")
+            profile_identifier("subject", Some("User@cmu.edu"), None),
+            "user"
         );
         assert_eq!(
-            verified_identity_email("123", None, false, "456", Some("user@cmu.edu"), true),
-            None
+            profile_identifier("subject", None, Some("Andrew")),
+            "andrew"
         );
-        assert_eq!(
-            verified_identity_email("123", None, false, "123", Some("user@cmu.edu"), false),
-            None
-        );
+        assert_eq!(profile_identifier("subject", None, None), "subject");
     }
 }

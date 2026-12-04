@@ -33,7 +33,7 @@ collar dev logs web-api --tail 50
 collar dev down
 ```
 
-Use `collar dev logs web --tail 50` for frontend errors. If startup fails, check the catalog manifest, decryption key, and OIDC discovery. A recognized account can still lack member access; inspect `/auth/status` and `/api/me` rather than assuming sign-in grants access.
+Use `collar dev logs web --tail 50` for frontend errors. If startup fails, check the catalog manifest, decryption key, and OIDC discovery. A validated session from the configured CMU OIDC provider grants member access. Inspect `/auth/status` and `/api/me` for session failures; optional email metadata is not a separate gate.
 
 To use a locally built catalog, explicitly set `CATALOG_DIR` to the build directory in the backend process environment. This disables remote downloads and polling. Unset it to return to CDN releases. See [indexing and publishing](courses-index/distribution.md).
 

@@ -29,7 +29,7 @@ See [course search](search.md) for filters and result metadata, [downloads](sqli
 
 ## Access policy
 
-Public data includes course codes, descriptions, units, prerequisites, offerings, gen eds, and weekly meeting times. Instructor identities, locations, FCEs, syllabus links, and Stellic program trees are excluded from public exports. Member access requires a validated OIDC session and the server's verified university-email checks. Project groups determine administrative capability, not catalog membership.
+Public data includes course codes, descriptions, units, prerequisites, offerings, gen eds, and weekly meeting times. Instructor identities, locations, FCEs, syllabus links, and Stellic program trees are excluded from public exports. Member access requires a validated session from the configured CMU OIDC provider. The provider controls admission; the app does not separately filter email domains or require `email_verified`. Project groups determine administrative capability, not catalog membership.
 
 Restricted fields are omitted from the public database itself. FCE filters and sorts require member access. Personal endpoints enforce ownership and consent; a schedule share does not disclose owner identity or restricted catalog fields. API keys are not an implemented alternative to browser OIDC.
 

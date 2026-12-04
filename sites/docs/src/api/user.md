@@ -1,12 +1,12 @@
 # Personal data and consent
 
-Except for read-only schedule share links, endpoints below require a verified CMU identity. Every mutation requires an exact `Origin` matching `APP_URL`. JSON errors use `{ "message": "..." }`; 401 means no session, 403 means disallowed identity/origin, 404 means no accessible record, and 409 means a stale schedule revision. The request body limit is 128 KiB.
+Except for read-only schedule share links, endpoints below require a valid session from the configured CMU sign-in provider. Every mutation requires an exact `Origin` matching `APP_URL`. JSON errors use `{ "message": "..." }`; 401 means no session, 403 means a disallowed request origin, 404 means no accessible record, and 409 means a stale schedule revision. The request body limit is 128 KiB.
 
 ## Storage and authentication
 
 `USER_DB_PATH` overrides `DATABASE_PATH`; otherwise local development uses `data/private/users.sqlite`. Kennel provisions `DATABASE_PATH` when `scottylabs.sqlite.enable` is set. SQLite uses WAL, a five-second busy timeout and a process mutex for personal writes. The current server is intended for one service instance per personal database.
 
-Ownership keys are the OIDC subject, never a browser-supplied user ID. Identity is established by the configured issuer, token validation and `email_verified=true` with domain `cmu.edu` or a CMU subdomain. Project groups do not grant membership. The profile directory records the verified email local part as the Andrew ID on sign-in; aliases therefore follow the issuer's mapping. Users must sign in once before Andrew-ID requests can find them.
+Ownership keys are the OIDC subject, never a browser-supplied user ID. A validated session from the configured CMU sign-in provider establishes membership. The app does not add an email-domain or `email_verified` check; the provider controls admission. Project groups control administrative capabilities. The profile directory uses the issuer's email local part when present, then preferred username, then subject. UserInfo metadata is used only when its subject matches the ID token. Users must sign in once before Andrew-ID requests can find them.
 
 Sessions are currently in memory and expire after one hour of inactivity. Restart requires signing in again but does not remove saved data. OIDC callback state is handled by the existing relay flow. Production cookies are Secure and SameSite=Lax.
 

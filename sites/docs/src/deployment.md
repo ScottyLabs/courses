@@ -16,7 +16,7 @@ Kennel builds `courses-web-api` and serves the app at `cmu.courses`. Frontend, `
 | `OAUTH_RELAY_URL` | Ricochet callback relay |
 | `STATIC_DIR` | Built frontend; set by the Nix wrapper |
 
-Each environment needs the catalog key and OIDC secrets. Keep the key out of frontend builds, Git, and logs. Member access requires verified university-email claims from the configured identity provider.
+Each environment needs the catalog key and OIDC secrets. Keep the key out of frontend builds, Git, and logs. Every valid session from the configured CMU OIDC provider grants member access. Configure the provider/client to admit the intended audience; the app does not check email domains or `email_verified`.
 
 ## Catalog updates
 
@@ -62,4 +62,4 @@ python3 scripts/backup_users.py /path/to/users.sqlite /private/backups/users.sql
 
 For app rollback, redeploy a known-good commit. For catalog rollback, restore a known-good manifest to `sqlite-releases/latest.json`, or set `CATALOG_MANIFEST_URL` to an immutable HTTPS copy. Retain old encrypted releases and their key. Do not restore an old personal database to roll back application code.
 
-Startup failures: check persistent storage permissions, manifest reachability, matching catalog key, and OIDC discovery. A 403 on a mutation can mean its Origin does not match APP_URL; a 403 after sign-in can mean the issuer did not supply verified CMU-email claims. Inspect the response message and server logs.
+Startup failures: check persistent storage permissions, manifest reachability, matching catalog key, and OIDC discovery. A 403 on a mutation can mean its Origin does not match APP_URL. For sign-in failures, check issuer/client configuration, callback origin, and session state. Inspect the response message and server logs.
