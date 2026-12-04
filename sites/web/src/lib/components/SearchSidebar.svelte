@@ -6,7 +6,7 @@
   import SignInNotice from './SignInNotice.svelte';
   import type { SearchFilters, FilterChoices } from '$lib/search';
   import { termLabel } from '$lib/course-offerings';
-  import { curriculumLabel, categoryLabel } from '$lib/gened-labels';
+  import { collegeLabel, curriculumLabel, categoryLabel, compareCurricula } from '$lib/gened-labels';
   let { filters, choices, onfilter, onreset, onhide }: {
     filters: SearchFilters; choices: FilterChoices;
     onfilter: (key: string, value: string) => void; onreset: () => void;
@@ -17,7 +17,7 @@
   const colleges = $derived([...new Set(choices.geneds.map(({ college }) => college))].toSorted());
   const selectedGened = $derived(choices.geneds.find(({ id }) => id === filters.gened));
   const selectedCollege = $derived(selectedGened?.college || college);
-  const curricula = $derived([...new Set(choices.geneds.filter(gened => gened.college === selectedCollege).map(({ curriculum }) => curriculum))].toSorted());
+  const curricula = $derived([...new Set(choices.geneds.filter(gened => gened.college === selectedCollege).map(({ curriculum }) => curriculum))].toSorted(compareCurricula));
   const selectedCurriculum = $derived(selectedGened?.curriculum || curriculum || (curricula.length === 1 ? curricula[0] : ''));
   const eligibilityTerm = $derived(choices.geneds.find(gened => gened.college === selectedCollege && gened.curriculum === selectedCurriculum)?.eligibilityTerm);
 </script>
@@ -76,15 +76,15 @@
     <details open>
       <summary><DesignIcon name="gened" />GenEd<DesignIcon name="chevron-down" /></summary>
       <select aria-label="GenEd college" disabled={choices.geneds.length === 0} value={selectedCollege} onchange={(e) => { college = e.currentTarget.value; curriculum = ''; onfilter('gened', ''); }}>
-        <option value="">Select College</option>{#each colleges as value}<option>{value}</option>{/each}
+        <option value="">Select College</option>{#each colleges as value}<option value={value}>{collegeLabel(value)}</option>{/each}
       </select>
       {#if choices.geneds.length === 0}<p class="filter-hint">GenEd categories are currently unavailable.</p>{/if}
       {#if curricula.length > 1}
-      <select aria-label="GenEd degree and catalog" title={selectedCurriculum || 'Select degree and catalog'} value={selectedCurriculum} onchange={(e) => { curriculum = e.currentTarget.value; onfilter('gened', ''); }}>
-        <option value="">Select Degree / Catalog</option>{#each curricula as value}<option value={value}>{curriculumLabel(value)}</option>{/each}
+      <select aria-label="GenEd degree and catalog" title={selectedCurriculum ? curriculumLabel(selectedCurriculum) : 'Select degree and entry year'} value={selectedCurriculum} onchange={(e) => { curriculum = e.currentTarget.value; onfilter('gened', ''); }}>
+        <option value="">Select Degree / Entry Year</option>{#each curricula as value}<option value={value}>{curriculumLabel(value)}</option>{/each}
       </select>
       {/if}
-      <select aria-label="GenEd category" title={selectedGened?.category || 'Select GenEd category'} disabled={!selectedCollege || !selectedCurriculum} value={filters.gened} onchange={(e) => onfilter('gened', e.currentTarget.value)}>
+      <select aria-label="GenEd category" title={selectedGened ? categoryLabel(selectedGened.category) : 'Select GenEd category'} disabled={!selectedCollege || !selectedCurriculum} value={filters.gened} onchange={(e) => onfilter('gened', e.currentTarget.value)}>
         <option value="">Select GenEd Category</option>
         {#each choices.geneds.filter(gened => gened.college === selectedCollege && gened.curriculum === selectedCurriculum) as gened}<option value={gened.id}>{categoryLabel(gened.category)}</option>{/each}
       </select>
