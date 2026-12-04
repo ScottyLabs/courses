@@ -4,6 +4,12 @@
 
 All 63 department prefixes in the current catalog are covered. New, unknown prefixes remain usable as their original code and are listed once in the build report warnings; the indexer never invents a name.
 
+Every public/member database and browser snapshot also includes `catalog_departments(code, name)`. It contains the complete mapping, including departments with no courses in a selected term. `catalog_coverage` records `dataset='departments', term_id=''`. Course prefixes retain leading zeroes as TEXT. Unknown observed prefixes receive a code-as-name fallback row.
+
+```sql
+SELECT code, name FROM catalog_departments ORDER BY name, code;
+```
+
 Sources checked December 3, 2026:
 
 - [CMU Registrar academic contacts, updated December 1, 2026](https://www.cmu.edu/es/forms/contacts.pdf)
