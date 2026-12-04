@@ -52,6 +52,10 @@ struct Args {
     #[arg(long, value_enum, default_value_t = Mode::Courses, env = "MODE")]
     mode: Mode,
 
+    /// Limit programs-mode collection to names matching this regular expression.
+    #[arg(long)]
+    program_pattern: Option<regex::Regex>,
+
     /// Refresh just one absolute term, e.g. S27. Does not use the historical plan-window cap.
     #[arg(long)]
     term: Option<String>,
@@ -75,6 +79,10 @@ fn main() -> Result<()> {
         )
         .init();
     let args = Args::parse();
+    anyhow::ensure!(
+        args.program_pattern.is_none() || args.mode == Mode::Programs,
+        "--program-pattern requires --mode programs"
+    );
     if args.clear_cache {
         return clear_cache(&args.export_root, args.mode);
     }
@@ -448,10 +456,22 @@ fn scrape_programs(
     programs_dir: &std::path::Path,
     pool: &rayon::ThreadPool,
 ) -> Result<()> {
-    let programs = stellic.get_programs()?;
+    let programs: Vec<_> = stellic
+        .get_programs()?
+        .into_iter()
+        .filter(|program| {
+            args.program_pattern
+                .as_ref()
+                .is_none_or(|pattern| pattern.is_match(&program.name))
+        })
+        .collect();
     info!(count = programs.len(), "fetched program catalog");
+    anyhow::ensure!(
+        !programs.is_empty(),
+        "No programs matched the requested pattern"
+    );
 
-    let tasks = pool.install(|| requirements::build_tasks(stellic, &programs));
+    let tasks = pool.install(|| requirements::build_tasks(stellic, &programs))?;
     let total = tasks.len();
     info!(
         total,
@@ -487,6 +507,25 @@ fn scrape_programs(
         done = done.load(Ordering::Relaxed),
         failed = failed.load(Ordering::Relaxed),
         "requirements complete"
+    );
+    let failures = failed.load(Ordering::Relaxed);
+    std::fs::create_dir_all(programs_dir)?;
+    std::fs::write(
+        programs_dir
+            .parent()
+            .context("program export has no parent")?
+            .join("programs-manifest.json"),
+        serde_json::to_vec_pretty(&serde_json::json!({
+            "pattern": args.program_pattern.as_ref().map(regex::Regex::as_str),
+            "programs": programs.iter().map(|program| serde_json::json!({
+                "id": program.id, "name": program.name, "type": program.program_type,
+            })).collect::<Vec<_>>(),
+            "tasks": total, "completed": done.load(Ordering::Relaxed), "failed": failures,
+        }))?,
+    )?;
+    anyhow::ensure!(
+        failures == 0,
+        "{failures} audit requests failed; this scrape is incomplete"
     );
     Ok(())
 }

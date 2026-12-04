@@ -43,6 +43,16 @@ Use the same command with a different `--mode`:
 | `ldap` | Existing course exports, `CMU_LDAP_PASSWORD`; no Stellic login | `ldap.json` |
 | `all` | Course, program and syllabus requirements; LDAP is optional | All of the above |
 
+To collect published GenEd requirement collections across colleges and degrees without refreshing courses:
+
+```sh
+RUSTC_WRAPPER= cargo run --release -p courses-scraper -- \
+  --mode programs --concurrency 4 --cookie-file data/private/stellic-cookie.txt \
+  --program-pattern '(?i)general education|liberal arts.*breadth'
+```
+
+Omit `--program-pattern` to collect every program and its published audit versions. Failed version discovery, rejected audits, missing requirement trees, and failed saves make collection fail. `exported/<AndrewID>/programs-manifest.json` records selected programs and final task/failure counts. Raw audit trees can contain student context; only reviewed academic definitions and approved course mappings should enter shared catalog data.
+
 Scraping writes local exports. [Indexing and publishing](../courses-index/distribution.md) builds and uploads the public/member databases. The Forgejo **Scrape and Publish Catalog** workflow publishes databases for `courses` and `all`; it is currently manually dispatched, not scheduled.
 
 ## Syllabus links
