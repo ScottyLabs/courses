@@ -28,7 +28,9 @@ export type CatalogLoad = {
  */
 export async function loadCatalog(): Promise<CatalogLoad> {
   const t0 = performance.now();
-  const version: unknown = await (await fetch("/api/catalog/version", { credentials: "omit", cache: "no-store" })).json();
+  const version: unknown = await (
+    await fetch("/api/catalog/version", { credentials: "omit", cache: "no-store" })
+  ).json();
   if (!isCatalogVersion(version)) {
     throw new Error("invalid /api/catalog/version response");
   }

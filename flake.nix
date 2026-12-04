@@ -25,8 +25,19 @@
       ];
 
       perSystem =
-        { pkgs, helpers, ... }:
+        {
+          pkgs,
+          helpers,
+          lib,
+          ...
+        }:
         let
+          rustExtraSources = [
+            "secretspec.toml"
+            "crates/courses-index/catalog"
+            "sites/web/src/lib/sql"
+            "sites/web/tests/fixtures"
+          ];
           web = helpers.buildDenoTask {
             src = ./sites/web;
             pname = "courses-web";
@@ -81,6 +92,9 @@
             };
           };
 
+          pre-commit.settings.hooks.deno-test.entry =
+            lib.mkForce "deno test -A --config sites/web/deno.json sites/web/tests";
+
           treefmt.settings.global.excludes = [
             "exported/**"
             "data/**"
@@ -91,7 +105,7 @@
               package = helpers.buildRustService {
                 src = ./.;
                 pname = "courses-api";
-                extraSources = [ "secretspec.toml" ];
+                extraSources = rustExtraSources;
                 version = "0.1.0";
                 buildArgs.cargoExtraArgs = "--locked --bin courses-api";
               };
@@ -102,6 +116,7 @@
               package = helpers.buildRustService {
                 src = ./.;
                 pname = "courses-web-api";
+                extraSources = rustExtraSources;
                 version = "0.1.0";
                 buildArgs.cargoExtraArgs = "--locked --bin courses-web-api";
               };
