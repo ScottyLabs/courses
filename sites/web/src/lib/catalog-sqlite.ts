@@ -2,6 +2,9 @@ import { browser } from "$app/environment";
 import { session } from "$lib/session";
 import { get } from "svelte/store";
 import { waitForCatalogAudience } from "./catalog-audience";
+import { CatalogAccessError } from "./catalog-access";
+import { downloadCatalog, CatalogDownloadError } from "./catalog-download";
+export { CatalogAccessError } from "./catalog-access";
 import type { BindingSpec } from "@sqlite.org/sqlite-wasm";
 import searchSql from "./sql/course-search.sql?raw";
 import { createCatalogReader } from "./catalog-reader";
@@ -15,20 +18,6 @@ export type {
   CoursePageOptions,
   InstructorPageOptions,
 } from "./catalog-reader";
-
-const accessMessages = {
-  "sign-in-required": "Sign in with CMU to view this catalog data.",
-  "session-unconfirmed": "Your sign-in status could not be confirmed.",
-  "cmu-access-required": "Your CMU sign-in needs refreshing to access this catalog data.",
-  "member-catalog-unavailable": "The CMU member catalog is unavailable.",
-};
-
-export class CatalogAccessError extends Error {
-  constructor(readonly code: keyof typeof accessMessages) {
-    super(accessMessages[code]);
-    this.name = "CatalogAccessError";
-  }
-}
 
 type CatalogConnection = {
   selectObjects: (sql: string, bind?: BindingSpec) => Promise<unknown[]>;
@@ -95,23 +84,7 @@ function requireBrowser() {
 }
 
 async function openCatalog(member: boolean, signal?: AbortSignal): Promise<CatalogConnection> {
-  const response = await fetch(member ? "/api/catalog/member-binary" : "/api/catalog/binary", {
-    credentials: member ? "same-origin" : "omit",
-    // Revalidate the content ETag; fetch supplies cached bytes after a 304.
-    cache: "no-cache",
-    signal,
-  });
-  if (!response.ok) {
-    if (member) {
-      if (response.status === 401) throw new CatalogAccessError("sign-in-required");
-      if (response.status === 403) throw new CatalogAccessError("cmu-access-required");
-      throw new CatalogAccessError("member-catalog-unavailable");
-    }
-    throw new Error(`Catalog download failed (HTTP ${response.status})`);
-  }
-
-  // Fetch decodes the gzip response before SQLite reads the bytes.
-  const bytes = new Uint8Array(await response.arrayBuffer());
+  const bytes = await downloadCatalog(member, signal);
   signal?.throwIfAborted();
   const database = await workerCatalog(bytes);
   if (signal?.aborted === true) {
@@ -134,7 +107,12 @@ function memberCatalog(): MemberLoad {
     const request = new AbortController();
     const database = openCatalog(true, request.signal).catch((error: unknown) => {
       if (memberLoad === load) memberLoad = undefined;
-      if (error instanceof CatalogAccessError || request.signal.aborted) throw error;
+      if (
+        error instanceof CatalogAccessError ||
+        error instanceof CatalogDownloadError ||
+        request.signal.aborted
+      )
+        throw error;
       throw new CatalogAccessError("member-catalog-unavailable");
     });
     const load = { request, database };
