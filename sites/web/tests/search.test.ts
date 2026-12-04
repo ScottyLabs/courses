@@ -217,3 +217,18 @@ void test("department names come from the index while filter IDs keep the numeri
     db.close();
   }
 });
+
+void test("the public department lookup is authoritative and includes departments without course rows", async () => {
+  const { db, reader } = catalog();
+  try {
+    db.exec(
+      "CREATE TABLE catalog_departments(code TEXT PRIMARY KEY,name TEXT NOT NULL); INSERT INTO catalog_departments VALUES('15','Computer Science'),('37','Qatar Campus-Wide Studies');",
+    );
+    assert.deepEqual((await reader.listSearchFilters()).departments, [
+      { id: "15", name: "Computer Science" },
+      { id: "37", name: "Qatar Campus-Wide Studies" },
+    ]);
+  } finally {
+    db.close();
+  }
+});

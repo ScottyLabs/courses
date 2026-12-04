@@ -16,6 +16,29 @@ function decodeChoices(rows: unknown[]): FilterChoices["departments"] {
     return { id: row.id, name: row.name };
   });
 }
+async function readFilters(query: Query, signal?: AbortSignal): Promise<FilterChoices> {
+  signal?.throwIfAborted();
+  const lookup = await query(
+    "SELECT name FROM sqlite_master WHERE type='table' AND name='catalog_departments'",
+    [],
+  );
+  const departments = decodeChoices(
+    await query(
+      lookup.length > 0
+        ? "SELECT code AS id, name FROM catalog_departments ORDER BY name COLLATE NOCASE, code"
+        : "SELECT DISTINCT coalesce(json_extract(payload_json, '$.department_code'), department) AS id, department AS name FROM catalog_courses WHERE term_id = '' AND department != '' ORDER BY department COLLATE NOCASE",
+      [],
+    ),
+  );
+  const geneds = decodeChoices(
+    await query(
+      "SELECT id, coalesce(json_extract(payload_json, '$.name'), id) AS name FROM catalog_geneds ORDER BY name COLLATE NOCASE",
+      [],
+    ),
+  );
+  signal?.throwIfAborted();
+  return { departments, geneds };
+}
 export function createSearchReader(queryPublic: Query, queryMember: Query, searchSql: string) {
   return {
     searchCourses: async (options: SearchOptions = {}) => {
@@ -36,22 +59,6 @@ export function createSearchReader(queryPublic: Query, queryMember: Query, searc
         throw new TypeError("Invalid search response.");
       return decodeSearchPage(JSON.parse(row.result), request.member);
     },
-    listSearchFilters: async (signal?: AbortSignal): Promise<FilterChoices> => {
-      signal?.throwIfAborted();
-      const departments = decodeChoices(
-        await queryPublic(
-          "SELECT DISTINCT coalesce(json_extract(payload_json, '$.department_code'), department) AS id, department AS name FROM catalog_courses WHERE term_id = '' AND department != '' ORDER BY department COLLATE NOCASE",
-          [],
-        ),
-      );
-      const geneds = decodeChoices(
-        await queryPublic(
-          "SELECT id, coalesce(json_extract(payload_json, '$.name'), id) AS name FROM catalog_geneds ORDER BY name COLLATE NOCASE",
-          [],
-        ),
-      );
-      signal?.throwIfAborted();
-      return { departments, geneds };
-    },
+    listSearchFilters: (signal?: AbortSignal) => readFilters(queryPublic, signal),
   };
 }
