@@ -191,24 +191,6 @@ pub async fn redeem_invite(
     Ok(StatusCode::NO_CONTENT)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn duplicate_and_self_requests_are_rejected() {
-        let db = Connection::open_in_memory().unwrap();
-        db.execute_batch("CREATE TABLE friendships(id TEXT,pair TEXT UNIQUE,requester TEXT,recipient TEXT,accepted INTEGER);").unwrap();
-        assert!(request(&db, "alice", "alice").is_err());
-        request(&db, "alice", "bob").unwrap();
-        assert!(request(&db, "bob", "alice").is_err());
-        assert!(
-            !db.query_row("SELECT accepted FROM friendships", [], |r| r
-                .get::<_, bool>(0))
-                .unwrap()
-        );
-    }
-}
-
 /// A separate opt-in; accepting a friendship never toggles this preference.
 pub async fn friend_visibility(
     user: Result<CurrentUser, StatusCode>,
@@ -225,4 +207,22 @@ pub async fn friend_visibility(
         params![shared, user.subject],
     )?;
     Ok(Json(json!({"share_courses":shared})))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn duplicate_and_self_requests_are_rejected() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE friendships(id TEXT,pair TEXT UNIQUE,requester TEXT,recipient TEXT,accepted INTEGER);").unwrap();
+        assert!(request(&db, "alice", "alice").is_err());
+        request(&db, "alice", "bob").unwrap();
+        assert!(request(&db, "bob", "alice").is_err());
+        assert!(
+            !db.query_row("SELECT accepted FROM friendships", [], |r| r
+                .get::<_, bool>(0))
+                .unwrap()
+        );
+    }
 }

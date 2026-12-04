@@ -28,14 +28,14 @@ fn validate_schedule(b: &Backend, v: &Value) -> Result<(), ApiError> {
     )? {
         return Err(bad("Unknown term"));
     }
-    if let Some(id) = v["program_id"].as_str() {
-        if !db.query_row(
+    if let Some(id) = v["program_id"].as_str()
+        && !db.query_row(
             "SELECT EXISTS(SELECT 1 FROM programs WHERE id=?)",
             [id],
             |r| r.get::<_, bool>(0),
-        )? {
-            return Err(bad("Unknown program"));
-        }
+        )?
+    {
+        return Err(bad("Unknown program"));
     }
     let items = v["items"]
         .as_array()

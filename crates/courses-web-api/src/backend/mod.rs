@@ -153,19 +153,17 @@ pub async fn guard(Extension(b): Extension<Backend>, req: Request, next: Next) -
     if !matches!(
         *req.method(),
         axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS
-    ) {
-        if req
-            .headers()
-            .get(header::ORIGIN)
-            .and_then(|v| v.to_str().ok())
-            != Some(b.origin.as_str())
-        {
-            return ApiError(
-                StatusCode::FORBIDDEN,
-                "Request origin does not match APP_URL".into(),
-            )
-            .into_response();
-        }
+    ) && req
+        .headers()
+        .get(header::ORIGIN)
+        .and_then(|v| v.to_str().ok())
+        != Some(b.origin.as_str())
+    {
+        return ApiError(
+            StatusCode::FORBIDDEN,
+            "Request origin does not match APP_URL".into(),
+        )
+        .into_response();
     }
     let mut response = next.run(req).await;
     response
