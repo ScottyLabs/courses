@@ -12,7 +12,8 @@
   } = $props();
   let college = $state('');
   const colleges = $derived([...new Set(choices.geneds.map(({ name }) => name.includes(':') ? name.split(':')[0] : 'Other'))]);
-  const selectedCollege = $derived(filters.gened ? (filters.gened.includes(':') ? filters.gened.split(':')[0] : 'Other') : college);
+  const selectedGened = $derived(choices.geneds.find(({ id }) => id === filters.gened));
+  const selectedCollege = $derived(selectedGened ? (selectedGened.name.includes(':') ? selectedGened.name.split(':')[0] : 'Other') : college);
 </script>
 
 <aside aria-label="Course filters">
@@ -68,13 +69,15 @@
     </details>
     <details open>
       <summary><DesignIcon name="gened" />GenEd<DesignIcon name="chevron-down" /></summary>
-      <select aria-label="GenEd college" value={selectedCollege} onchange={(e) => { college = e.currentTarget.value; onfilter('gened', ''); }}>
+      <select aria-label="GenEd college" disabled={choices.geneds.length === 0} value={selectedCollege} onchange={(e) => { college = e.currentTarget.value; onfilter('gened', ''); }}>
         <option value="">Select College</option>{#each colleges as value}<option>{value}</option>{/each}
       </select>
+      {#if choices.geneds.length === 0}<p class="filter-hint">GenEd categories are currently unavailable.</p>{/if}
       <select aria-label="GenEd category" disabled={!selectedCollege} value={filters.gened} onchange={(e) => onfilter('gened', e.currentTarget.value)}>
         <option value="">Select GenEd Category</option>
         {#each choices.geneds.filter(({ name }) => selectedCollege === 'Other' ? !name.includes(':') : name.startsWith(`${selectedCollege}:`)) as gened}<option value={gened.id}>{gened.name.includes(':') ? gened.name.split(':').slice(1).join(':') : gened.name}</option>{/each}
       </select>
+      {#if selectedCollege}<p class="filter-hint">Requirements vary by degree and catalog year.</p>{/if}
     </details>
     <button class="reset" onclick={() => { college = ''; onreset(); }}>Reset</button>
   </div>

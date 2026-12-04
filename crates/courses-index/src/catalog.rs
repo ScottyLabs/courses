@@ -14,6 +14,7 @@ use walkdir::WalkDir;
 
 mod departments;
 mod fce;
+mod geneds;
 mod normalize;
 mod pagerank;
 mod search;
@@ -41,6 +42,7 @@ pub fn build_with_fces(source: &Path, output: &Path, fce_csv: Option<&Path>) -> 
         .audit
         .warnings
         .extend(departments::apply(&mut catalog.courses));
+    catalog.geneds = geneds::apply(&mut catalog.courses)?;
     catalog.pagerank = pagerank::compute(&mut catalog.courses);
     if catalog.pagerank.n_nodes > 1 && catalog.pagerank.n_edges == 0 {
         let warning = "No known prerequisite edges found; PageRank is uniform. Check prerequisite exports before using it for ranking.";
@@ -156,6 +158,7 @@ fn write_report(catalog: &Catalog, source: &Path, output: &Path) -> Result<()> {
         "source_files": inventory.len(), "source_bytes": bytes,
         "courses": catalog.courses.len(), "section_records": section_count,
         "instructors": catalog.instructors.len(), "gened_categories": catalog.geneds.len(),
+        "gened_mapping_version": 1,
         "program_audits": catalog.member_programs.len(),
         "programs": programs.len(),
         "syllabus_links": catalog.syllabi.len(),

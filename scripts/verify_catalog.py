@@ -50,15 +50,40 @@ def check_pagerank(db, expected=None):
     return scores
 
 
+def check_geneds(db, count, expected=None):
+    categories = dict(db.execute("SELECT id,payload_json FROM catalog_geneds"))
+    assert len(categories) == count
+    if expected is not None:
+        assert categories == expected
+    memberships = {}
+    for ident, raw in categories.items():
+        category = json.loads(raw)
+        assert category["id"] == ident
+        assert category["college"] and category["category"] and category["courses"]
+        assert category["source_url"].startswith("https://")
+        assert ident not in ("specific_sem", "intermittent")
+        for code in category["courses"]:
+            memberships.setdefault(code, set()).add(ident)
+    codes = set()
+    for code, raw in db.execute("SELECT code,payload_json FROM catalog_courses"):
+        codes.add(code)
+        assert set(json.loads(raw)["gened_tags"]) == memberships.get(code, set())
+    assert memberships.keys() <= codes
+    return categories
+
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--root", type=pathlib.Path, default=pathlib.Path("data/catalog"))
 root = parser.parse_args().root
 report = json.loads((root / "report.json").read_text())
 assert report["courses"] > 0 and report["terms"]
 pagerank_scores = None
+gened_categories = None
 for audience in ["public", "member"]:
     db = sqlite3.connect(root / f"{audience}.sqlite")
     assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    if report.get("gened_mapping_version") == 1:
+        gened_categories = check_geneds(db, report["gened_categories"], gened_categories)
     if "pagerank" in report:
         assert report["pagerank"]["n_nodes"] == report["courses"]
         pagerank_scores = check_pagerank(db, pagerank_scores)
@@ -88,6 +113,8 @@ for audience in ["public", "member"]:
     browser_path = root / f"{audience}-browser.sqlite"
     with sqlite3.connect(browser_path) as browser:
         assert browser.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        if report.get("gened_mapping_version") == 1:
+            check_geneds(browser, report["gened_categories"], gened_categories)
         if "pagerank" in report:
             check_pagerank(browser, pagerank_scores)
         expected = {"", *report["terms"][:3]}

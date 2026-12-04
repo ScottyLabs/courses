@@ -246,7 +246,6 @@ pub(super) fn load(source: &Path) -> Result<Catalog> {
     let mut audit = Audit::default();
     let mut courses = Rows::new();
     let mut instructors = Rows::new();
-    let mut geneds = BTreeMap::<String, BTreeSet<String>>::new();
     for path in paths
         .iter()
         .filter(|path| path.file_name().is_some_and(|name| name == "info.json"))
@@ -282,18 +281,6 @@ pub(super) fn load(source: &Path) -> Result<Catalog> {
                 .filter(|code| !code.is_empty())
                 .collect::<Vec<_>>()
         };
-        let tags: BTreeSet<_> = array(&row["offering_tags"])
-            .iter()
-            .filter(|tag| !tag["sem"].is_null())
-            .filter_map(|tag| tag["name"].as_str())
-            .filter(|name| !name.is_empty())
-            .collect();
-        for tag in &tags {
-            geneds
-                .entry((*tag).to_owned())
-                .or_default()
-                .insert(code.clone());
-        }
         let prerequisites = row["prereqs"]["text"]
             .as_str()
             .filter(|text| !text.trim().is_empty())
@@ -303,7 +290,7 @@ pub(super) fn load(source: &Path) -> Result<Catalog> {
             "code": code, "name": text_or(&row["name"], ""),
             "description": text_or(&row["long_desc"], ""), "units": default(&row["units"], json!(0)),
             "department": department(&code), "level": level(&code),
-            "offered_terms": terms, "gened_tags": tags,
+            "offered_terms": terms, "gened_tags": [],
             "prerequisites": prerequisites,
             "prerequisite_codes": row["prereqs"]["course_codes"],
             "prerequisite_tree": row["prereqs"]["tree"],
@@ -386,10 +373,7 @@ pub(super) fn load(source: &Path) -> Result<Catalog> {
             .collect(),
         courses: courses.into_values().collect(),
         instructors: instructors.into_values().collect(),
-        geneds: geneds
-            .into_iter()
-            .map(|(id, courses)| json!({"id": id, "name": id, "courses": courses}))
-            .collect(),
+        geneds: Vec::new(),
         member_programs: member_programs.into_values().collect(),
     })
 }

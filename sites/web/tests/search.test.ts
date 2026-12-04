@@ -232,3 +232,34 @@ void test("the public department lookup is authoritative and includes department
     db.close();
   }
 });
+
+void test("GenEd IDs filter both audiences independently of display labels and combine with units", async () => {
+  const { db, reader } = catalog();
+  try {
+    db.prepare("INSERT INTO catalog_geneds VALUES(?,?)").run(
+      "scs:breadth-1",
+      JSON.stringify({ name: "SCS: Cognition, Choice and Behavior" }),
+    );
+    db.exec(`UPDATE catalog_courses
+      SET payload_json=json_set(payload_json,'$.gened_tags',json('["scs:breadth-1"]'))
+      WHERE code='15-200'`);
+    assert.deepEqual((await reader.listSearchFilters()).geneds, [
+      { id: "scs:breadth-1", name: "SCS: Cognition, Choice and Behavior" },
+    ]);
+    await Promise.all(
+      (["public", "member"] as const).map(async (audience) => {
+        const result = await reader.searchCourses({ gened: "scs:breadth-1", audience });
+        assert.deepEqual(
+          result.items.map(({ code }) => code),
+          ["15-200"],
+        );
+        assert.equal(
+          (await reader.searchCourses({ gened: "scs:breadth-1", maxUnits: "9", audience })).total,
+          0,
+        );
+      }),
+    );
+  } finally {
+    db.close();
+  }
+});
