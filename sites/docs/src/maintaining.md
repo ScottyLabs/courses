@@ -1,74 +1,46 @@
 # Maintainer guide
 
-CMU Courses has two different APIs. The browser uses `courses-web-api`, a Rust/Axum service that serves the built Svelte application, JSON endpoints, authenticated sessions and SQLite downloads on **one origin**. `courses-api` is the older standalone public catalog service; its custom binary format and publishing workflow are separate. Do not point the new web app at that service.
-
-## Read this first
-
-- [Catalog data and refreshes](api/data.md): source precedence, schemas, privacy and release artifacts.
-- [Personal data and API behavior](api/user.md): ownership, revisions, consent and imports.
-- [Deployment runbook](deployment.md): storage, configuration, release and rollback.
-- [Feature status](features.md): implemented behavior and explicit limitations.
-- [Data audit](api/data-audit.md): dates, record counts and source completeness.
+Start with [development](development.md) for setup, [architecture](architecture.md) for the data flow, and [feature status](features.md) before making product claims.
 
 ## Code map
 
 | Location | Responsibility |
 | -- | -- |
-| `crates/courses-web-api/src/main.rs` | Configuration, OIDC/session middleware, routes and static assets |
-| `auth.rs` | Verified CMU email policy and authenticated principal extraction |
-| `backend/mod.rs` | Database initialization, shared errors, SQL JSON decoding and Origin guard |
-| `backend/catalog.rs` | Public/member read APIs and browser database transport |
-| `backend/personal.rs` | Schedule validation, revisions, shares, saved courses and history |
-| `backend/finals.rs` | SIO calendar parsing, term validation and personal import storage |
-| `backend/friends.rs` | Profiles, pending requests, acceptance, invites and sharing consent |
-| `backend/tests.rs` | Ownership, restart durability, consent and revocation tests |
-| `catalog_release.rs` | Download, verify and refresh the latest S3 catalog generation |
-| `sites/web/src/lib/contracts.ts` | Browser wire types and same-origin HTTP client |
-| `data-client.ts` | API-first reads, worker handoff, session rechecks and fallback |
-| `catalog.ts` | Download validation and identity-scoped OPFS cache |
-| `local-catalog.ts`, `sqlite.worker.ts`, `sqlite-catalog.ts` | Worker lifecycle, SQLite runtime and parameterized queries |
-| `components/CourseHistory.svelte`, `components/Friends.svelte` | Personal-history and consent UI |
-| `routes/+page.svelte` | Main navigation, catalog, schedules and requirement reference UI |
-| `crates/courses-index/src/catalog.rs` | Build separately sanitized SQLite catalogs from Stellic scraper exports |
-| `scripts/courseweave.py` | Explicit S27 snapshot conversion and source checks |
-| `scripts/scrape_programs.py` | Public CMU catalog requirement discovery and retrieval |
-| `scripts/publish_catalog.py` | Encrypted catalog publishing; never uploads personal data |
+| `crates/courses-web-api/src/main.rs` | Configuration, OIDC/session middleware, routes, static assets |
+| `crates/courses-web-api/src/auth.rs` | Session identity, member access, administrative groups |
+| `crates/courses-web-api/src/backend/mod.rs` | Personal schema, SQLite access, errors, Origin guard |
+| `backend/catalog.rs`, `backend/search.rs` | Catalog downloads/JSON reads and shared search execution |
+| `backend/personal.rs` | Schedules, revisions, shares, saved courses, history |
+| `backend/friends.rs`, `backend/finals.rs` | Consent/invites and private calendar imports |
+| `crates/courses-web-api/src/catalog_release.rs` | Download, verify, activate, and refresh encrypted catalogs |
+| `sites/web/src/lib/catalog-reader.ts` | Typed catalog abstraction |
+| `catalog-search.ts`, `search.ts`, `sql/course-search.sql` | Search result types, URL/filter state, shared query |
+| `catalog-sqlite.ts`, `catalog-worker.ts` | Authorized snapshot loading and worker lifecycle |
+| `session.ts`, `saved-courses.ts` | Session state and local/account stars |
+| `components/CourseSearch.svelte`, `CourseListing.svelte`, `CourseCard.svelte` | Search controls, results, and course detail presentation |
+| `crates/courses-index/src/catalog/` | Normalization, PageRank, department labels, search projections, syllabus links |
+| `crates/courses-index/catalog/` | SQL schema, search/FCE projections, canonical department mapping |
+| `scripts/verify_catalog.py`, `scripts/publish_catalog.py` | Artifact verification and encrypted publication |
+| `crates/courses-scraper/src/` | Collection from upstream sources |
 
-## Request lifecycle
+Paths without a full prefix in the table continue the prefix from the preceding related row.
 
-1. The page requests identity and terms. An anonymous identity result starts a public database warmup; a verified CMU identity starts a member warmup.
-1. Search uses JSON immediately. Download and WASM initialization happen independently in a worker.
-1. After checksum and schema validation, queries covered by the browser database run locally. Uncovered historical terms and programs continue through the API.
-1. Failure to initialize or query locally returns the client to the API path. Personal writes always use the server.
-1. An account change disposes the old worker. Logout clears the browser catalog cache. After 60 seconds of local use, identity is checked again before another local read.
+## Changes to catalog reads
 
-Authentication gates **bytes**, not just UI elements. Public SQLite is generated independently and does not contain the member fields even in deleted/free pages. Member data already downloaded by a previously authorized browser cannot be remotely retracted.
+Use parameterized SQL and stable course codes; dense internal IDs from the older in-memory loader are not durable application references. Update the shared query and both Rust/browser fixtures for search changes. Keep full-history JSON behavior separate from browser snapshot coverage.
 
-## Changing the code
+The indexer owns PageRank, department mapping, full-text indexing, and FCE aggregate precomputation. Do not add survey aggregation to request handlers or the browser. Update the verifier whenever the artifact schema, projections, or protected fields change.
 
-Keep SQL parameterized. Keep ownership in each mutation's SQL predicate, even when the UI has already checked it. Never infer CMU membership from project groups. When adding a protected field, update both the JSON/public export policy and `verify_catalog.py`.
+Public/member separation gates downloaded bytes. New restricted fields must be excluded from public payloads and database tables, not only hidden by components. Account changes must dispose the member worker. Member bytes already downloaded cannot be remotely retracted.
 
-When changing catalog queries, update both `backend/catalog.rs` and `sqlite-catalog.ts`. Add coverage metadata only when the browser export actually includes that dataset/term. The fallback depends on honest coverage declarations.
+## Changes to personal data
 
-Personal schema changes must preserve existing records. Current additions are `CREATE TABLE IF NOT EXISTS`; `PRAGMA user_version` identifies the schema. Future column changes need a version-gated migration, a test opening a previous schema, and a backup/rollback plan. Never run a catalog importer against the personal database.
+Derive the owner from the authenticated principal. Enforce ownership in SQL predicates, exact `Origin` checks on mutations, revision conflicts, and consent checks in the server. Friend acceptance alone must not reveal course history; schedule access requires a separate share link.
 
-Requirement text is a reference, not a degree-audit algorithm. Preserve source URLs and catalog/entry years. Do not translate a list of referenced courses into "all required" without interpreting alternatives, minimum grades, double-counting and substitutions.
+Preserve existing personal records. The current schema uses `CREATE TABLE IF NOT EXISTS` and `PRAGMA user_version=3`; a future column change needs a version-aware migration and validation against the previous schema. Never run a catalog importer against the personal database. Back up through SQLite's backup API; see [deployment](deployment.md).
 
-## Verification
+## Documentation and verification
 
-```sh
-cargo test -p courses-web-api -p courses-scraper
-python3 -m unittest discover -s scripts -p 'test_*.py'
-python3 scripts/verify_catalog.py
-cd sites/web
-deno task check
-deno task test
-deno task build
-deno task test:browser
-```
+Run the [development checks](development.md#checks) appropriate to the change and build documentation with strict warnings. Keep command examples aligned with the actual CLI and Deno tasks. Describe source completeness from the current `report.json` and `inventory.json`, not old local dataset counts.
 
-Open `http://127.0.0.1:5176/tests/sqlite-browser.html` for the real WASM worker smoke test. Its fixture server exposes only the **public** database. It must report API warmup, SQLite handoff, field exclusion and disposal as PASS.
-
-Use the pinned TypeScript/Svelte checker versions. The previous `@ts-nocheck` on the main page hid an incompatible checker setup; it has been removed. Do not restore it to silence type errors.
-
-Test with two distinct identities for ownership and friendship flows. An anonymous mock cannot validate the university identity provider. Production sign-in must also be tested against the real configured issuer.
+Backend tests cover ownership, persistence, consent, revocation, and imports. Search tests exercise a shared fixture across SQL consumers. Real identity-provider sign-in and remote rollout health remain operator checks.

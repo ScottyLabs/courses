@@ -1,19 +1,18 @@
 # Frontend API contract
 
-> Implementation update (2026-10-23): core catalog, auth, schedule, saved-course, and requirements routes now exist. See [SQLite backend](./sqlite-backend.md) for the current behavior and deferred routes. Older DuckDB notes below are historical.
+The active frontend uses browser SQLite for catalog reads and same-origin HTTP for session status and saved-course writes. Additional personal workflows are implemented server-side but are not yet connected to route pages. See [frontend](../frontend.md) and [feature status](../features.md).
 
-The Svelte frontend calls same-origin JSON routes defined in `sites/web/src/lib/contracts.ts`. **This document is a backend implementation request; these routes have not been implemented here.** The current Rust web API already owns the OIDC session and serves the frontend, so it should be the browser-facing origin. No bearer token or Andrew credentials should be stored in browser storage.
+## Contract sources
 
-See [database requirements](./database-requirements.md) for durable records, stable catalog references, ownership rules, indexes, and source-data gaps. The [browser DuckDB contract](./duckdb-catalog.md) specifies the read-only database publication format used after the initial API requests.
+| Surface | Source of truth |
+| -- | -- |
+| Session status and identity | `crates/courses-web-api/src/auth.rs`, `sites/web/src/lib/session.ts` |
+| Typed browser catalog reads | `sites/web/src/lib/catalog-reader.ts`, `catalog-search.ts` |
+| Search request/result behavior | `sites/web/src/lib/search.ts`, shared SQL, `backend/search.rs` |
+| Catalog JSON and downloads | `crates/courses-web-api/src/backend/catalog.rs` |
+| Saved stars | `sites/web/src/lib/saved-courses.ts`, `backend/personal.rs` |
+| Schedules, history, friends, finals | [Personal API](user.md) and the corresponding backend handlers |
 
-## Current contracts
+`sites/web/src/lib/api.d.ts` is generated from `/api/openapi.json`. The OpenAPI document currently covers the annotated auth/health routes, not every manually registered backend route. Do not use it as a complete catalog/personal endpoint inventory.
 
-The implementation has superseded this original endpoint wishlist. Use:
-
-- [Catalog data and releases](data.md)
-- [Personal API and consent](user.md)
-- [Backend and browser handoff](sqlite-backend.md)
-- [Feature status](../features.md)
-- `sites/web/src/lib/contracts.ts` for wire types
-
-The browser uses SQLite WASM, not DuckDB. There are no fake preview courses. Anonymous weekly times are public; instructor identities, FCEs and locations remain restricted. All personal mutations stay server-side.
+Catalog reads are described in [API usage](usage.md), [search](search.md), and [SQLite downloads](sqlite-backend.md). Personal mutation requests require the session cookie and an exact `Origin` matching `APP_URL`; no browser-managed bearer token is used.

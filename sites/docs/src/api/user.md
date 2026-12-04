@@ -1,6 +1,6 @@
 # Personal data and consent
 
-All endpoints below require a verified CMU identity. Every mutation requires an exact `Origin` matching `APP_URL`. JSON errors use `{ "message": "..." }`; 401 means no session, 403 means disallowed identity/origin, 404 means no accessible record, and 409 means a stale schedule revision. The request body limit is 128 KiB.
+Except for read-only schedule share links, endpoints below require a verified CMU identity. Every mutation requires an exact `Origin` matching `APP_URL`. JSON errors use `{ "message": "..." }`; 401 means no session, 403 means disallowed identity/origin, 404 means no accessible record, and 409 means a stale schedule revision. The request body limit is 128 KiB.
 
 ## Storage and authentication
 
@@ -28,7 +28,7 @@ Items are `{course_code, section_ids}`. Each course and section must belong to t
 
 `GET /api/profile/courses?status=saved|taking|taken` lists one category. History rows include `term_id`. `PUT /api/profile/courses/{code}` takes `{status, term_id?}`; `DELETE` takes those fields as query parameters. History requires a term in which the course exists. Saved stars are independent of history, so removing a star never deletes a taken-course record.
 
-The profile UI allows adding and removing course history. These records are not imported grades or an official transcript.
+The API supports adding and removing course history; the current frontend does not expose a connected history page. These records are not imported grades or an official transcript.
 
 ## Friends
 
@@ -51,4 +51,4 @@ Friend acceptance alone discloses no history. Shared courses are the intersectio
 
 The parser keeps final-exam events with recognizable course codes in the selected term's catalog. Unrelated events are discarded. UTC and IANA `TZID` timestamps are supported; floating times default to America/New_York. Ambiguous local times, invalid durations, recurring final events and dates in a different term are rejected. A failed or empty import preserves the previous import. Original calendars and unrelated events are not retained.
 
-The UI exports stored finals as an iCalendar file. The app does not claim an authoritative university-wide finals feed or infer finals from weekly class times.
+The current frontend has no connected finals page. The API does not provide an authoritative university-wide finals feed or infer finals from weekly class times.

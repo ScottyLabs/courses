@@ -1,25 +1,31 @@
-> The current implementation uses SQLite WASM. See [the maintainer guide](maintaining.md) and [backend handoff](api/sqlite-backend.md); older DuckDB references below describe the original design.
+# Frontend
 
-# Frontend implementation notes
+The SvelteKit application lives in `sites/web`. It uses Tailwind CSS and the shared header, footer, and theme controls in `src/lib/components/`.
 
-The SvelteKit application lives in `sites/web`. Its layout follows the [Courses Page Final Design](https://www.figma.com/design/PMQd9pWEW4QLVfUjvG4krY/CMUCourses-Redesign--summer-25-?node-id=498-18739), [Schedule Page Final Design](https://www.figma.com/design/PMQd9pWEW4QLVfUjvG4krY/CMUCourses-Redesign--summer-25-?node-id=498-18286), [Final Schedule](https://www.figma.com/design/PMQd9pWEW4QLVfUjvG4krY/CMUCourses-Redesign--summer-25-?node-id=1282-16581), and [mobile courses frame](https://www.figma.com/design/PMQd9pWEW4QLVfUjvG4krY/CMUCourses-Redesign--summer-25-?node-id=595-25268). The feature inventory came from the [previous CMU Courses app](https://github.com/Scottylabs/cmucourses): search, filters, FCEs, course information, saved courses, schedules, instructors, gen eds, and finals.
+## Current screens
 
-## Authentication
+| Route | Behavior |
+| -- | -- |
+| `/`, `/courses` | Ranked course search, filters, sorting, pagination, and course cards |
+| `/profile/saved` | Searchable saved-course list using the same catalog/search components |
+| `/instructors` | Member-only name/department search and paginated results |
+| `/schedules` | Placeholder screen; schedule editing is not connected to the current UI |
+| `/profile` | Profile layout; history, friends, and finals destinations are not implemented route pages |
 
-At startup, the frontend requests `GET /api/me` with the same-origin session cookie. `401` means signed out, while a network or server error shows an account-unavailable state with retry. Sign-in and sign-out are ordinary browser navigations to the already implemented `/auth/login` and `/auth/logout` OIDC routes. There is no browser-managed token or password form. The backend must authorize every protected JSON field and schedule mutation; the visible state in the frontend is not an authorization boundary.
+Schedule, history, friend, and finals endpoints exist on the backend. Their presence does not mean the current frontend exposes those workflows. See [feature status](features.md).
 
-## Local schedule draft
+## Search and data access
 
-An anonymous schedule draft is stored under `cmucourses-draft` in localStorage. It is not sent to the server until the user signs in and clicks **Save schedule**. The draft holds course codes and selected section IDs. With section details available, the schedule page shows a weekday view and marks overlapping meetings. Saved schedules use the JSON endpoints in the [frontend API contract](./api/frontend-contract.md). Copying a share link saves the schedule, requests a `share_id`, and copies its read-only URL. Opening the link displays the original read-only, and the first edit forks a local draft. The share endpoint is documented but still requires backend implementation. Finals can be exported as an `.ics` file from the returned exam data. The Figma finals upload control posts a SIO `.ics` export to the documented import endpoint.
+`CourseSearch.svelte` owns the search UI, while `search.ts` parses URL state, normalizes filters, and creates bound search parameters. `catalog-reader.ts` exposes typed reads; `catalog-search.ts` handles ranked search and filter metadata. `catalog-sqlite.ts` connects that reader to `catalog-worker.ts`, which opens SQLite WASM in memory and executes queries away from the main thread.
 
-When the catalog JSON API is unavailable, the course screen shows two clearly marked preview courses so the Figma layout remains reviewable. These are local frontend fixtures; they are replaced by API results as soon as the endpoint responds. Saved course stars are stored locally under `cmucourses-saved`. The profile's Friends panel can request an invite link or add an Andrew ID; those controls use the documented friend endpoints and show the API error until the backend implements them.
+The shared query in `src/lib/sql/course-search.sql` also powers Rust JSON search. Filter and sort the complete match set before pagination. Keep query values bound, and update shared fixtures when changing behavior. See [course search](api/search.md).
 
-## API and local catalog abstraction
+Search has explicit loading, retry, and empty states. It does not fabricate preview courses or automatically fall back to HTTP. An unavailable historical term must be fetched through the JSON API rather than assumed to exist in the small browser snapshot.
 
-The UI calls `data` in `src/lib/data.ts`. Catalog reads use the API during background loading, then a read-only DuckDB WASM worker once ready. Personal data and writes always use the API. Unsupported local datasets/terms and local failures fall back to HTTP. The [browser DuckDB contract](./api/duckdb-catalog.md) defines publication endpoints, required SQL tables/views, coverage, and caching. The frontend does not create the production database. Sign-out disposes the local provider and best-effort clears its OPFS cache.
+## Sessions and saved courses
 
-## Running and validation
+The root layout checks `GET /auth/status`, refreshes it on focus/visibility changes, and preloads the public catalog. Signed-out status returns `name: null`; confirmed member access permits the member download. Session changes cancel member downloads, terminate the old member worker, and clear member search results. Sign-in and sign-out navigate to `/auth/login` and `/auth/logout`.
 
-From `sites/web`, run `deno task dev`, `deno task test`, `deno task check`, and `deno task build`. The current Rust web API provides only identity and binary catalog routes; the new JSON catalog and user-data routes are specified in the API contract. The frontend displays an explicit unavailable state for missing endpoints, so a fully populated UI needs that backend work.
+`saved-courses.ts` uses `cmucourses-saved` in localStorage for anonymous stars and `/api/profile/courses` for member stars. The two lists are separate; there is no automatic local-to-account merge.
 
-The pinned `svelte-check@4.4.5` currently infers every template `{#each}` item as `unknown` in this workspace despite typed arrays. The page has a temporary `@ts-nocheck` comment for that checker issue; build compilation and the API contract TypeScript still run. Remove the comment after upgrading or fixing the checker, then rerun `deno task check`.
+The server enforces access to member bytes and personal mutations. A browser that previously downloaded member data can retain it. See [access policy](api/usage.md) and [development](development.md).

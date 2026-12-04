@@ -1,0 +1,72 @@
+# Development
+
+Run commands from the repository root unless a different directory is shown.
+
+## Setup
+
+Install Lix and configure the ScottyLabs binary cache using the [Kennel local development guide](https://docs.kennel.scottylabs.org/guides/local-development/#installing-nix). Install Collar if it is not already available:
+
+```sh
+nix profile install 'git+https://git.cmu.dev/ScottyLabs/collar#collar'
+git clone ssh://forgejo@git.cmu.dev/ScottyLabs/courses.git
+cd courses
+collar auth login
+collar auth bao login
+collar dev shell
+```
+
+OpenBao access requires membership in the [CMU Courses team](https://git.cmu.dev/ScottyLabs/governance#joining-a-team). `nix develop` can bootstrap the project shell, which includes Collar. The shell supplies the pinned Rust, Deno, Python, and documentation tools.
+
+## Run the app
+
+```sh
+collar dev up
+```
+
+Open <http://localhost:5173>. Vite proxies `/api` and `/auth` to `courses-web-api` on port 3002. The configured processes also start PostgreSQL and the Ricochet callback relay; the web app stores personal records in SQLite. The frontend origin and `APP_URL` must match, including the port, for sign-in and mutations to work.
+
+Development secrets supply OIDC configuration and `CATALOG_ENCRYPTION_KEY`. The backend downloads the latest encrypted catalog release from the CDN; a local scrape and S3 write credentials are unnecessary. It caches verified generations beside `data/private/users.sqlite` and polls for updates every five minutes.
+
+```sh
+collar dev status
+collar dev logs web-api --tail 50
+collar dev down
+```
+
+Use `collar dev logs web --tail 50` for frontend errors. If startup fails, check the catalog manifest, decryption key, and OIDC discovery. A recognized account can still lack member access; inspect `/auth/status` and `/api/me` rather than assuming sign-in grants access.
+
+To use a locally built catalog, explicitly set `CATALOG_DIR` to the build directory in the backend process environment. This disables remote downloads and polling. Unset it to return to CDN releases. See [indexing and publishing](courses-index/distribution.md).
+
+## Checks
+
+Inside the project shell:
+
+```sh
+cargo test -p courses-web-api -p courses-index -p courses-scraper
+deno test -A --config sites/web/deno.json sites/web/tests
+cd sites/web
+deno task check
+deno task build
+```
+
+Run `collar check --all` from the root for the repository checks. `python3 scripts/verify_catalog.py` checks a generated local catalog; it requires an existing build and is part of publication as well.
+
+Search tests share fixtures between Rust and the browser reader. Test real sign-in and signed-out behavior manually when changing authentication. Use separate accounts for ownership and friendship checks.
+
+## Preview builds and documentation
+
+```sh
+cd sites/web
+deno task build
+deno task preview
+```
+
+The Vite preview server normally uses port 4173 and does not provide the development API/auth proxy. Use `collar dev up` for sign-in testing. Deployed builds serve the UI and API together through the Rust service.
+
+Build the documentation from the root:
+
+```sh
+zensical build --strict -f sites/docs/zensical.toml
+```
+
+Edit `sites/docs/src/`, and keep the [feature status](features.md) and endpoint descriptions aligned with the code. Rebase branches onto `main` and use a rebase/fast-forward merge to keep history linear.

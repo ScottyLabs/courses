@@ -4,6 +4,30 @@ site_url = "https://docs.cmu.courses"
 repo_url = "https://git.cmu.dev/ScottyLabs/courses"
 docs_dir = "src"
 edit_uri = "_edit/main/sites/docs/src/"
+nav = [
+  { "Home" = "index.md" },
+  { "Development" = "development.md" },
+  { "Architecture" = "architecture.md" },
+  { "Frontend" = "frontend.md" },
+  { "Feature status" = "features.md" },
+  { "Maintaining" = "maintaining.md" },
+  { "Data and APIs" = [
+    { "Catalog data" = "api/data.md" },
+    { "SQLite backend" = "api/sqlite-backend.md" },
+    { "Course search" = "api/search.md" },
+    { "Search projections" = "api/search-index.md" },
+    { "Department names" = "api/departments.md" },
+    { "API usage" = "api/usage.md" },
+    { "Frontend contract" = "api/frontend-contract.md" },
+    { "Personal data" = "api/user.md" },
+  ] },
+  { "Operations" = [
+    { "Scraping" = "courses-scraper/running.md" },
+    { "Indexing and publishing" = "courses-index/distribution.md" },
+    { "Deployment" = "deployment.md" },
+  ] },
+  { "Architecture decisions" = "decisions/index.md" },
+]
 
 [project.theme]
 features = ["content.action.edit"]

@@ -1,8 +1,7 @@
 //! CMU course catalog scraper. Pulls course info, sections, program audits and syllabi from Stellic and Canvas into `exported/`, driven by FCE and
 //! Schedule of Classes discovery feeds. The companion `courses-index` crate reads this output to build the catalog.
 //!
-//! `sites/docs-migrating-wip` carries per-source reference material covering
-//! API shapes, data conventions, and operator guidance.
+//! See `sites/docs/src/courses-scraper/running.md` for collection commands and operator guidance.
 
 mod canvas;
 mod discovery;

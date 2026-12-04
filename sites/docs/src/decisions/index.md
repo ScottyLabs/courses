@@ -1,17 +1,13 @@
 # Architecture decisions
 
-| # | Decision | Status |
-| -- | -- | -- |
-| 1 | [Record architecture decisions](0001-record-architecture-decisions.md) | accepted |
-| 2 | [Serve the website and a public course API](0002-serve-the-website-and-a-public-course-api.md) | accepted |
-| 3 | [Query the catalog in the browser](0003-query-the-catalog-in-the-browser.md) | accepted |
-| 4 | [Publish the catalog to object storage](0004-publish-the-catalog-to-object-storage.md) | accepted |
-| 5 | [Use SQLite for the catalog](0005-use-sqlite-for-the-catalog.md) | superseded by 13 |
-| 6 | [Use Diesel for catalog queries](0006-use-diesel-for-catalog-queries.md) | browser queries superseded by 13 |
-| 7 | [Load the catalog into memory in the browser](0007-load-the-catalog-into-memory-in-the-browser.md) | mechanism superseded by 13 |
-| 8 | [Cache the catalog in OPFS](0008-cache-the-catalog-in-opfs.md) | accepted |
-| 9 | [Share one in-memory catalog across the public course API's connections](0009-share-one-in-memory-catalog-across-api-connections.md) | accepted |
-| 10 | [Build the catalog separately from scraping](0010-build-the-catalog-separately-from-scraping.md) | accepted |
-| 11 | [Version raw scrape output by format](0011-version-raw-scrape-output-by-format.md) | accepted |
-| 12 | [Delete catalogs no deployed branch uses](0012-delete-catalogs-no-deployed-branch-uses.md) | accepted |
-| 13 | [Use API-first DuckDB browser catalog reads](0013-use-api-first-duckdb-browser-reads.md) | accepted |
+The old design notes described several unimplemented or replaced approaches. The [architecture guide](../architecture.md) now documents the running system; previous proposals remain in Git history.
+
+Current implementation boundaries:
+
+- Build public/member SQLite catalogs independently from scraping.
+- Publish verified, encrypted generations separately from application deployments.
+- Query browser snapshots through the typed reader and a SQLite WASM worker.
+- Share ranked-search SQL between browser and Rust API.
+- Keep personal data in a separate persistent server database, with authenticated writes.
+
+See [catalog data](../api/data.md), [search projections](../api/search-index.md), and [personal data](../api/user.md) for the concrete contracts.
