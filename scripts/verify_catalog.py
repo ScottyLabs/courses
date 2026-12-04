@@ -80,6 +80,11 @@ for audience in ["public", "member"]:
             assert db.execute("SELECT count(*) FROM catalog_syllabi").fetchone()[0] == 0
     if "syllabus_links" in report:
         check_syllabus_table(db, report["syllabus_links"] if audience == "member" else 0)
+    if "fce_rows" in report:
+        expected_fces = report["fce_rows"] if audience == "member" else 0
+        assert db.execute("SELECT count(*) FROM catalog_fces").fetchone()[0] == expected_fces
+        if audience == "public":
+            assert db.execute("SELECT count(*) FROM catalog_courses WHERE overall_course IS NOT NULL").fetchone()[0] == 0
     browser_path = root / f"{audience}-browser.sqlite"
     with sqlite3.connect(browser_path) as browser:
         assert browser.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
@@ -101,6 +106,10 @@ for audience in ["public", "member"]:
         if "syllabus_links" in report:
             expected_links = report["syllabus_links"] if audience == "member" else 0
             check_syllabus_table(browser, expected_links)
+        if "fce_rows" in report:
+            assert browser.execute("SELECT count(*) FROM catalog_fces").fetchone()[0] == expected_fces
+            if audience == "public":
+                assert browser.execute("SELECT count(*) FROM catalog_courses WHERE overall_course IS NOT NULL").fetchone()[0] == 0
         for term, raw in browser.execute("SELECT term_id,payload_json FROM catalog_courses"):
             check_course(json.loads(raw), term, audience == "public")
         assert browser.execute("SELECT count(*) FROM programs").fetchone()[0] == 0

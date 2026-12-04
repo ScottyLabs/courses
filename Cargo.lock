@@ -980,7 +980,9 @@ dependencies = [
 name = "courses-index"
 version = "0.1.0"
 dependencies = [
+ "aes-gcm",
  "anyhow",
+ "base64 0.22.1",
  "chrono",
  "clap",
  "csv",
@@ -988,6 +990,7 @@ dependencies = [
  "indexmap 2.14.2",
  "rayon",
  "regex",
+ "reqwest 0.13.5",
  "rusqlite",
  "serde",
  "serde_json",
@@ -3347,7 +3350,9 @@ dependencies = [
  "base64 0.23.1",
  "bytes",
  "encoding_rs",
+ "futures-channel",
  "futures-core",
+ "futures-util",
  "h2",
  "http",
  "http-body",

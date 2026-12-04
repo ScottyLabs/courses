@@ -1,6 +1,6 @@
 # Catalog data
 
-The SQLite pipeline reads Stellic exports under `exported/<AndrewID>/courses_history/` and `programs/`, plus Canvas URL records under `exported/syllabi/`. See [scraping](../courses-scraper/running.md) and [indexing/publishing](../courses-index/distribution.md).
+The SQLite pipeline reads Stellic exports under `exported/<AndrewID>/courses_history/` and `programs/`, plus Canvas URL records under `exported/syllabi/` and an encrypted FCE source CSV from the CDN. See [scraping](../courses-scraper/running.md) and [indexing/publishing](../courses-index/distribution.md).
 
 ## Artifacts
 
@@ -23,11 +23,11 @@ Read the generated report and inventory for the actual release rather than relyi
 
 Every course receives prerequisite PageRank in both `catalog_courses.pagerank` and its JSON payload, identical across audiences, term rows, and browser snapshots. The score measures prerequisite centrality, not enrollment. Search blends it with text relevance. `prerequisite_codes` and `prerequisite_tree` retain available prerequisite rules; corequisites stay separate. Unlocks are a reverse prerequisite relationship, not another scraped field.
 
-Syllabus records retain course, term, and section and link to CMU Canvas. Documents are neither embedded in SQLite nor hosted by this publisher. Missing program exports produce an empty program catalog. The SQLite importer does not currently ingest FCE CSV observations, LDAP output, CourseWeave snapshots, old legacy catalogs, or downloaded syllabus documents. The older in-memory loader's FCE support does not populate the SQLite pipeline automatically.
+Syllabus records retain course, term, and section and link to CMU Canvas. Documents are neither embedded in SQLite nor hosted by this publisher. Missing program exports produce an empty program catalog. FCE observations populate member-only tables and response-weighted summaries, with missing metrics kept null and Teaching Assistant rows excluded from averages. The SQLite importer does not ingest LDAP output, CourseWeave snapshots, old legacy catalogs, or downloaded syllabus documents.
 
 ## Publication and access
 
-Publishing verifies integrity, public-data exclusions, browser coverage, search projections, and gzip contents before uploading. Six database artifacts are encrypted before reaching S3; raw exports and personal data are not uploaded. Only a complete upload advances `sqlite-releases/latest.json`.
+Publishing verifies integrity, public-data exclusions, browser coverage, search projections, and gzip contents before uploading. Six database artifacts and the independently maintained FCE source CSV are encrypted before reaching S3; raw exports and personal data are not uploaded. Only a complete upload advances `sqlite-releases/latest.json`.
 
 The backend verifies/decrypts the latest release at startup and checks every five minutes. Failed background refreshes retain the active generation. The key stays server-side; browsers receive public SQLite anonymously or member SQLite after verified CMU access. Authorized members can retain downloaded bytes.
 

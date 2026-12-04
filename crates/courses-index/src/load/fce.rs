@@ -157,7 +157,7 @@ struct RawRow {
     overall_course: String,
 }
 
-fn normalize_code(raw: &str) -> Option<String> {
+pub(crate) fn normalize_code(raw: &str) -> Option<String> {
     let trimmed = raw.trim();
 
     // The legacy "FA14-12-100" / "SP19-21-127" forms carry a non-numeric term prefix that needs to come off before the rest can be parsed.

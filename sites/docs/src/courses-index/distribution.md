@@ -9,6 +9,8 @@ RUSTC_WRAPPER= cargo run --release -p courses-index -- --import-catalog exported
 python3 scripts/verify_catalog.py
 ```
 
+The CLI fetches the encrypted FCE source from the CDN and verifies/decrypts it with `CATALOG_ENCRYPTION_KEY`. Plaintext is kept in a private temporary file and removed when the build finishes. `--fce-csv PATH` selects an explicit local CSV instead; `FCE_MANIFEST_URL` overrides the HTTPS source manifest. A missing or invalid source fails the build. The tracked CSV is not an automatic fallback.
+
 Default output: `data/catalog/`. Use `--output PATH` to change it and pass the same path to the verifier with `--root PATH`.
 
 Each build recomputes course PageRank using the shared prerequisite-graph algorithm also used by the in-memory loader. A reference from course C to prerequisite A creates an edge `C -> A`; AND/OR alternatives each contribute one distinct edge. Current exports provide explicit `prereqs.course_codes` extracted from course conditions in the separate prerequisite-rule response; these take precedence over display text, including an explicitly empty list. Older exports fall back to `prereqs.text` or `prereqs.raw_pre_req`, extracting codes in `NN-NNN` form. Duplicate references, self-links and references to courses absent from the catalog are ignored. Co-requisites, anti-requisites and equivalences do not contribute edges.
@@ -44,4 +46,18 @@ The importer reads Stellic course/section/program exports and Canvas URL records
 
 Only URLs are stored; downloads come from CMU Canvas. The public database excludes them. Older `.url` page exports also work; old local PDF/DOC files are ignored. Run [syllabus scraping](../courses-scraper/running.md#syllabus-links) before indexing to populate links. Missing exports produce zero syllabus links in `report.json`.
 
-FCE CSVs and LDAP output are not yet imported.
+Member catalogs retain FCE observations in `catalog_fces` and response-weighted course summaries. The indexer builds the rating/workload search windows before generating browser snapshots. Public artifacts contain no FCE observations, summaries, or numeric aggregates. LDAP output is not imported.
+
+## Encrypted FCE source
+
+The FCE source is maintained separately from catalog releases. There is currently no FCE scraper: an operator supplies a CSV and uploads it encrypted with the catalog key. Publishing the databases does not refresh this source.
+
+```sh
+secretspec --reason 'Publish encrypted FCE source' run \
+  -p openbao -P prod -S catalog_publish -- \
+  python3 scripts/fce_source.py publish --csv /path/to/fces.csv
+```
+
+The publisher validates the CSV, gzip-compresses it, and encrypts it with AES-256-GCM, a fresh nonce, and the FCE format marker as authenticated data. Only ciphertext is uploaded to `sources/fce/<id>/fces.csv.enc`. `sources/fce/latest.json` advances only after the upload succeeds. Builds check ciphertext/plaintext hashes, authenticated decryption, headers, size limits, and row count. A wrong key or failed download aborts the build.
+
+`report.json` records `fce_rows` and the source plaintext SHA-256 for provenance. The verifier checks FCE row counts in full/browser member databases and absence from public files. Existing catalogs need rebuilding and publishing to receive these observations; pushing code alone does not update catalog data.

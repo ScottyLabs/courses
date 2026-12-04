@@ -19,7 +19,7 @@ This describes the code on `main`, not a guarantee that a particular deployment 
 ## Data limits
 
 - PageRank measures prerequisite centrality, not enrollment or measured popularity.
-- FCE projections are built by the indexer, never aggregated by the frontend or API. The SQLite importer on `main` does not yet ingest FCE CSV observations; existing observations and release contents must be checked rather than inferred from a successful scrape.
+- FCE projections are built by the indexer, never aggregated by the frontend or API. The SQLite importer reads an encrypted FCE source CSV, preserves member-only observations, and computes response-weighted windows. A successful course scrape does not refresh this independently maintained survey source.
 - A catalog build imports the inputs supported by that builder. Old legacy datasets, CourseWeave snapshots, and LDAP output are not automatically part of the current SQLite pipeline.
 - Requirement trees are references, not a degree-completion evaluator. Transcript import, prerequisite fulfillment, substitutions, and double-counting certification are not implemented.
 - There is no authoritative university-wide finals feed. The API uses a user's own calendar import.

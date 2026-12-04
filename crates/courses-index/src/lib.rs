@@ -2,4 +2,5 @@
 
 pub mod catalog;
 pub mod doc;
+pub mod fce_source;
 pub mod load;

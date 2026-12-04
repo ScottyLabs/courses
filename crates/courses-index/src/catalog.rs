@@ -13,6 +13,7 @@ use sha2::{Digest, Sha256};
 use walkdir::WalkDir;
 
 mod departments;
+mod fce;
 mod normalize;
 mod pagerank;
 mod search;
@@ -25,10 +26,16 @@ struct Catalog {
     member_programs: Vec<Value>,
     geneds: Vec<Value>,
     syllabi: Vec<Value>,
+    fces: Vec<Value>,
+    fce_source_sha256: Option<String>,
     pagerank: crate::load::pagerank::PageRankResult,
 }
 
 pub fn build(source: &Path, output: &Path) -> Result<()> {
+    build_with_fces(source, output, None)
+}
+
+pub fn build_with_fces(source: &Path, output: &Path, fce_csv: Option<&Path>) -> Result<()> {
     let mut catalog = normalize::load(source)?;
     catalog
         .audit
@@ -39,6 +46,14 @@ pub fn build(source: &Path, output: &Path) -> Result<()> {
         let warning = "No known prerequisite edges found; PageRank is uniform. Check prerequisite exports before using it for ranking.";
         tracing::warn!("{warning}");
         catalog.audit.warnings.push(warning.into());
+    }
+    if let Some(path) = fce_csv {
+        catalog.fces = fce::load(path, &mut catalog.courses)?;
+        catalog.fce_source_sha256 = Some(format!("{:x}", Sha256::digest(fs::read(path)?)));
+        tracing::info!(
+            fce_rows = catalog.fces.len(),
+            "Imported member-only FCE observations"
+        );
     }
     catalog.syllabi = syllabi::load(source, &mut catalog.courses)?;
     // Link-only history can include terms absent from the course metadata.
@@ -145,6 +160,7 @@ fn write_report(catalog: &Catalog, source: &Path, output: &Path) -> Result<()> {
         "programs": programs.len(),
         "syllabus_links": catalog.syllabi.len(),
         "pagerank": catalog.pagerank, "search_index_version": 1,
+        "fce_rows": catalog.fces.len(), "fce_source_sha256": catalog.fce_source_sha256,
         "section_dates": [audit.section_dates.first(), audit.section_dates.last()],
         "offering_years": [audit.offering_years.first(), audit.offering_years.last()],
         "terms": catalog.terms,
@@ -288,6 +304,19 @@ fn write_audience(catalog: &Catalog, output: &Path, audience: &str) -> Result<()
         }
     }
     if member {
+        for row in &catalog.fces {
+            tx.execute(
+                "INSERT INTO catalog_fces VALUES(?,?,?,?,?,?)",
+                params![
+                    row["source_row"].as_i64(),
+                    row["course_code"].as_str(),
+                    row["term_id"].as_str(),
+                    row["section"].as_str(),
+                    row["instructor"].as_str(),
+                    row.to_string(),
+                ],
+            )?;
+        }
         for link in &catalog.syllabi {
             tx.execute(
                 "INSERT INTO catalog_syllabi VALUES(?,?,?,?,?,?)",

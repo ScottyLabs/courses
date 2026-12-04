@@ -19,9 +19,9 @@ struct Args {
     #[arg(long, env = "EXPORTED_ROOT", default_value = "exported")]
     exported_root: PathBuf,
 
-    /// Path to the FCE CSV.
-    #[arg(long, env = "FCE_CSV", default_value = "data/fces.csv")]
-    fce_csv: PathBuf,
+    /// Explicit local FCE CSV override. SQLite builds otherwise fetch the encrypted CDN source.
+    #[arg(long, env = "FCE_CSV")]
+    fce_csv: Option<PathBuf>,
 
     /// Print a single course by code after loading (e.g. `--pick 15-122`).
     #[arg(long)]
@@ -55,11 +55,22 @@ fn main() -> Result<()> {
 
     if args.import_catalog.is_some() || args.output.is_some() || args.publish {
         let output = args.output.as_deref().unwrap_or(Path::new("data/catalog"));
-        catalog::build(
+        let downloaded = if args.fce_csv.is_none() {
+            Some(courses_index::fce_source::fetch()?)
+        } else {
+            None
+        };
+        let fce_csv = args
+            .fce_csv
+            .as_deref()
+            .or_else(|| downloaded.as_ref().map(|file| file.path()))
+            .context("FCE source is required")?;
+        catalog::build_with_fces(
             args.import_catalog
                 .as_deref()
                 .unwrap_or(&args.exported_root),
             output,
+            Some(fce_csv),
         )?;
         if args.publish {
             let python =
@@ -69,7 +80,12 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
-    let corpus = load::run(&args.exported_root, &args.fce_csv)?;
+    let corpus = load::run(
+        &args.exported_root,
+        args.fce_csv
+            .as_deref()
+            .unwrap_or(Path::new("data/fces.csv")),
+    )?;
     info!(
         courses = corpus.courses.len(),
         professors = corpus.professors.len(),

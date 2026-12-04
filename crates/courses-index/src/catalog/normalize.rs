@@ -375,6 +375,8 @@ pub(super) fn load(source: &Path) -> Result<Catalog> {
     }
     Ok(Catalog {
         pagerank: Default::default(),
+        fces: Vec::new(),
+        fce_source_sha256: None,
         syllabi: Vec::new(),
         audit,
         terms: ordered_terms
