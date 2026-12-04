@@ -33,6 +33,7 @@ export function decodeCourseDetails(value: unknown, member: boolean): Details {
     units: number(course.units) ?? 0,
     description: typeof course.description === "string" ? course.description : "",
     prerequisites: typeof course.prerequisites === "string" ? course.prerequisites : "",
+    prerequisiteTree: course.prerequisite_tree ?? null,
     corequisites: strings(course.corequisites),
     offeredTerms: strings(course.offered_terms),
     hoursPerWeek: number(fce.hrs_per_week),

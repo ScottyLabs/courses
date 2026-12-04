@@ -7,6 +7,7 @@ export type CourseSummary = {
   department: string;
   units: number;
   prerequisites: string;
+  prerequisiteTree?: unknown;
   hoursPerWeek: number | null;
   overallCourse: number | null;
   instructors: string[];

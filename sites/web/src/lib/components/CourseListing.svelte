@@ -54,7 +54,7 @@
     </div>
 
     <div class="requirements">
-      <CourseRequirements code={course.code} label="Prerequisites" value={course.prerequisites} />
+      <CourseRequirements code={course.code} label="Prerequisites" value={course.prerequisites} tree={course.prerequisiteTree} />
       <CourseRequirements code={course.code} label="Corequisites" value={course.corequisites.join(', ')} />
     </div>
 
