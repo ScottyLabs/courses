@@ -10,8 +10,10 @@ from gened_rules import eligible
 def college(name):
     if 'Qatar' in name or 'Doha' in name:
         return 'Qatar'
+    if re.search(r'\bSHS\b|Science and Humanities Scholars', name):
+        return 'SHS'
     for pattern, label in [
-        (r'\bSCS\b', 'SCS'), (r'\b(DC|SHS)\b|Dietrich', 'Dietrich'),
+        (r'\bSCS\b', 'SCS'), (r'\bDC\b|Dietrich', 'Dietrich'),
         (r'\bMCS\b|Mellon College', 'MCS'), (r'\bCIT\b|Carnegie Institute', 'CIT'),
         (r'Tepper|Business Administration', 'Tepper'),
         (r'\b(BHA|BCA|BCSA|BSA|BESA)\b', 'BXA'),

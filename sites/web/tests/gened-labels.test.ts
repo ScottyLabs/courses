@@ -26,6 +26,10 @@ void test("entry-year labels preserve cohort ranges and open-ended eligibility",
 
 void test("college and major abbreviations expand without changing course identifiers", () => {
   assert.equal(collegeLabel("CIT"), "College of Engineering");
+  assert.notEqual(
+    curriculumLabel("EY2018 Pittsburgh - SHS General Education Requirements"),
+    curriculumLabel("EY2018 Pittsburgh - DC General Education Requirements"),
+  );
   assert.equal(
     categoryLabel("General Education / Science and Engineering (CS and AI)"),
     "Science and Engineering (Computer Science and Artificial Intelligence)",

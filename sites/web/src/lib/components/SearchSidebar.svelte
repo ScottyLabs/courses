@@ -14,7 +14,7 @@
   } = $props();
   let college = $state('');
   let curriculum = $state('');
-  const colleges = $derived([...new Set(choices.geneds.map(({ college }) => college))].toSorted());
+  const colleges = $derived([...new Set(choices.geneds.map(({ college }) => college))].toSorted((first, second) => collegeLabel(first).localeCompare(collegeLabel(second))));
   const selectedGened = $derived(choices.geneds.find(({ id }) => id === filters.gened));
   const selectedCollege = $derived(selectedGened?.college || college);
   const curricula = $derived([...new Set(choices.geneds.filter(gened => gened.college === selectedCollege).map(({ curriculum }) => curriculum))].toSorted(compareCurricula));

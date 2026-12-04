@@ -223047,7 +223047,7 @@
     ]
   },
   "source_url": "https://academicaudit.andrew.cmu.edu/app/programs",
-  "retrieved_at": "2026-12-04T19:20:44.525304+00:00",
+  "retrieved_at": "2026-12-04T20:18:26.922788+00:00",
   "source_sha256": "af12bfa0b8e1e080d8a821ae79d1aee39380fd62caa5b2b9f5528f44d51dc81b",
   "eligibility_term": "S27",
   "coverage": "Published college and degree-specific GenEd collections; candidate courses, not completion decisions",
@@ -229745,204 +229745,6 @@
       "course_set": "5274533e6f6f05bfb106159744dd14833ad2d4cd113d4a0ffe43a992f490b3e0"
     },
     {
-      "id": "stellic:1187:bb248c77dc7d",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Cog Choice Behavior",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "b64620814795436d2c0d99c7ca8fd01ba945b3a668eded918d84817142255c02"
-    },
-    {
-      "id": "stellic:1187:4f531922e0c1",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Computational Reasoning",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "7822644b14f37a5ada574129871ae2d0aa7f064904db8284221b84a5c89bba1a"
-    },
-    {
-      "id": "stellic:1187:d8167b3c992a",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Computational Reasoning / Computing Courses",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "ea8901cb0c05ff7fdaaf9eb3f1290f65e48c10260bb4fb19c09501f3f38bf0e9"
-    },
-    {
-      "id": "stellic:1187:027f1f6095d7",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Computing at Carnegie Mellon",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "55f180a3fb0fadee6a07fab3b22441d0b337feb9670713c3e602c0baecf28c6a"
-    },
-    {
-      "id": "stellic:1187:69ea07a1ed86",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Creat Prod Reflect",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "fca80494a2fd2e1efdc4df40fc30ce1a60191d0e939e841f1168fd5abdc969bd"
-    },
-    {
-      "id": "stellic:1187:817016a8fb7c",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Creat Prod Reflect / 82-100 to 82-299",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "a7e0d2b6d94af9c7e52d213756d0c3743b04f68826c81c1ed4c9da53d4f709b7"
-    },
-    {
-      "id": "stellic:1187:b9920b9796d8",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Creat Prod Reflect / Courses from CFA Departments",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "75135b1b4bfe1094cd51afcb47c29a9be5dd52d03b20a60dd2c68b647d89d357"
-    },
-    {
-      "id": "stellic:1187:15ccbf581d8a",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Cultural Analysis",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "d948e1203201593394598fe155519ae75f47e6d6deda79eca545d92e891b8828"
-    },
-    {
-      "id": "stellic:1187:482934c75db7",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Econ Pol Soc Inst",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "58caa94a85c03506aa151ab0aefb0965cd258fd7ad9296d1e8349acf8d7aeabc"
-    },
-    {
-      "id": "stellic:1187:f26ebcd81ae7",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Freshman Seminar",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "d694b1c00856e21622d58b51772671cb29cbdbf1c5bb5c5a419f4df0ca421b84"
-    },
-    {
-      "id": "stellic:1187:9242e24b44e3",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Mathematical Sciences",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "609c675f4f8ad1f90589024ecfb66dd0287a7fbc8fc7444cc07610ba8c2c83da"
-    },
-    {
-      "id": "stellic:1187:9cd630495cab",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Mathematical Sciences / 21-122 or 21-124",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "65e4be41f0791be9dcbe5bc0554962dc03fcd19f07a99ea22a0e79e6232b540c"
-    },
-    {
-      "id": "stellic:1187:cbddbaec3525",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Science Core / Biological Sciences",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "c871e7ed2033e15564091a0b743bbfdbfc17b63bf32830d20cb8c317721bd486"
-    },
-    {
-      "id": "stellic:1187:b1517a5ecba5",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Science Core / Chemistry I",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "ab93463ff89b2fe0b3031ffe4b60607cfa5db6d25dc4d0a983c3e284a9a88e3c"
-    },
-    {
-      "id": "stellic:1187:8159224a0920",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Science Core / Chemistry II",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "77fd67a954f23d4633bb7ad0e2680f2bc689948cd3003c4861fe29c204f72aeb"
-    },
-    {
-      "id": "stellic:1187:cb47dda87e39",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Science Core / Physics I",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "fc8a4a59018739fcfe81692b3e88dda7306f9340142a9cfa14362dadb77a38eb"
-    },
-    {
-      "id": "stellic:1187:242d46e7e457",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Science Core / Physics II",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "93273444c017f371d7de8fb27132078216f1b1759798618edf2139a13f144431"
-    },
-    {
-      "id": "stellic:1187:8af1f9f545bc",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Science Core / Physiology",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "703fcd67a9951e70b04231846e420debdaf42297f174d20b4ec64fd18efa625c"
-    },
-    {
-      "id": "stellic:1187:a656107e99c7",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Statistics",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "3db1c9bcf82a731edec69859abc24edc224f4dc68ff500287fa404a6b187f173"
-    },
-    {
-      "id": "stellic:1187:19b5979cc3fc",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "World Culture",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "a4510ddafc160e4c180d93cda0081cdea901902dc5da8f9fbb63a1bbcf1ee5ef"
-    },
-    {
-      "id": "stellic:1187:c687b105cb3e",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Writing Expression",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "6c39ec696ce521d394fb051d7cba8f0c39b4c0428619d6ab271d2a9859ef411a"
-    },
-    {
-      "id": "stellic:1187:6e4e5275d0c0",
-      "college": "Dietrich",
-      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
-      "category": "Writing Expression / Writing about Data, Writing about Literature, Art, and Culture, and Writing about Public Problems",
-      "program_id": 1187,
-      "audit_id": 2594,
-      "course_set": "d4de7d047e8479ac8f2e9cd05f78a4e6cf7129e710abe565b39d66ce02ca2eae"
-    },
-    {
       "id": "stellic:1306:d1e6b9764c39",
       "college": "Dietrich",
       "curriculum": "EY2019 Pittsburgh - DC General Education Requirements",
@@ -230562,195 +230364,6 @@
       "program_id": 1489,
       "audit_id": 5829,
       "course_set": "765d98cf275e5b53d960bea00b5aa78a6caf561d857cae83905d41259833eb6f"
-    },
-    {
-      "id": "stellic:718:bb248c77dc7d",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Cog Choice Behavior",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "79e2b0e963dd04a066345a1ad95597435cf12e77f408a15f687decf9459ae39c"
-    },
-    {
-      "id": "stellic:718:4f531922e0c1",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Computational Reasoning",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "c54b5fe1eb8ba081c1f0d68a3a9150177e6c5975a7230d689dce3ec198bc5e9d"
-    },
-    {
-      "id": "stellic:718:d8167b3c992a",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Computational Reasoning / Computing Courses",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "ea8901cb0c05ff7fdaaf9eb3f1290f65e48c10260bb4fb19c09501f3f38bf0e9"
-    },
-    {
-      "id": "stellic:718:027f1f6095d7",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Computing at Carnegie Mellon",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "55f180a3fb0fadee6a07fab3b22441d0b337feb9670713c3e602c0baecf28c6a"
-    },
-    {
-      "id": "stellic:718:69ea07a1ed86",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Creat Prod Reflect",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "fca80494a2fd2e1efdc4df40fc30ce1a60191d0e939e841f1168fd5abdc969bd"
-    },
-    {
-      "id": "stellic:718:817016a8fb7c",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Creat Prod Reflect / 82-100 to 82-299",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "a7e0d2b6d94af9c7e52d213756d0c3743b04f68826c81c1ed4c9da53d4f709b7"
-    },
-    {
-      "id": "stellic:718:b9920b9796d8",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Creat Prod Reflect / Courses from CFA Departments",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "75135b1b4bfe1094cd51afcb47c29a9be5dd52d03b20a60dd2c68b647d89d357"
-    },
-    {
-      "id": "stellic:718:15ccbf581d8a",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Cultural Analysis",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "d948e1203201593394598fe155519ae75f47e6d6deda79eca545d92e891b8828"
-    },
-    {
-      "id": "stellic:718:482934c75db7",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Econ Pol Soc Inst",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "58caa94a85c03506aa151ab0aefb0965cd258fd7ad9296d1e8349acf8d7aeabc"
-    },
-    {
-      "id": "stellic:718:f26ebcd81ae7",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Freshman Seminar",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "d694b1c00856e21622d58b51772671cb29cbdbf1c5bb5c5a419f4df0ca421b84"
-    },
-    {
-      "id": "stellic:718:9242e24b44e3",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Mathematical Sciences",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "609c675f4f8ad1f90589024ecfb66dd0287a7fbc8fc7444cc07610ba8c2c83da"
-    },
-    {
-      "id": "stellic:718:9cd630495cab",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Mathematical Sciences / 21-122 or 21-124",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "65e4be41f0791be9dcbe5bc0554962dc03fcd19f07a99ea22a0e79e6232b540c"
-    },
-    {
-      "id": "stellic:718:cbddbaec3525",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Science Core / Biological Sciences",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "c871e7ed2033e15564091a0b743bbfdbfc17b63bf32830d20cb8c317721bd486"
-    },
-    {
-      "id": "stellic:718:b1517a5ecba5",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Science Core / Chemistry I",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "ab93463ff89b2fe0b3031ffe4b60607cfa5db6d25dc4d0a983c3e284a9a88e3c"
-    },
-    {
-      "id": "stellic:718:8159224a0920",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Science Core / Chemistry II",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "77fd67a954f23d4633bb7ad0e2680f2bc689948cd3003c4861fe29c204f72aeb"
-    },
-    {
-      "id": "stellic:718:cb47dda87e39",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Science Core / Physics I",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "04bbec35dedd33a007018cd9325fd925688b9c5df684a01b70b74e9c4dba7c93"
-    },
-    {
-      "id": "stellic:718:242d46e7e457",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Science Core / Physics II",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "650b01dea86d4238e57796cbab1a2229b5449642652b3e2d10ae4751d5467851"
-    },
-    {
-      "id": "stellic:718:8af1f9f545bc",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Science Core / Physiology",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "703fcd67a9951e70b04231846e420debdaf42297f174d20b4ec64fd18efa625c"
-    },
-    {
-      "id": "stellic:718:a656107e99c7",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Statistics",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "3db1c9bcf82a731edec69859abc24edc224f4dc68ff500287fa404a6b187f173"
-    },
-    {
-      "id": "stellic:718:19b5979cc3fc",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "World Culture",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "a4510ddafc160e4c180d93cda0081cdea901902dc5da8f9fbb63a1bbcf1ee5ef"
-    },
-    {
-      "id": "stellic:718:c687b105cb3e",
-      "college": "Dietrich",
-      "curriculum": "SHS General Education Requirements (2008)",
-      "category": "Writing Expression",
-      "program_id": 718,
-      "audit_id": 108,
-      "course_set": "add94543a0fca6bd54f907b09464d71fbccd55a5770c78a11001dbc703ddb969"
     },
     {
       "id": "stellic:1051:a2efdeba871b",
@@ -235494,6 +235107,393 @@
       "program_id": 1011,
       "audit_id": 449,
       "course_set": "d4de7d047e8479ac8f2e9cd05f78a4e6cf7129e710abe565b39d66ce02ca2eae"
+    },
+    {
+      "id": "stellic:1187:bb248c77dc7d",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Cog Choice Behavior",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "b64620814795436d2c0d99c7ca8fd01ba945b3a668eded918d84817142255c02"
+    },
+    {
+      "id": "stellic:1187:4f531922e0c1",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Computational Reasoning",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "7822644b14f37a5ada574129871ae2d0aa7f064904db8284221b84a5c89bba1a"
+    },
+    {
+      "id": "stellic:1187:d8167b3c992a",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Computational Reasoning / Computing Courses",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "ea8901cb0c05ff7fdaaf9eb3f1290f65e48c10260bb4fb19c09501f3f38bf0e9"
+    },
+    {
+      "id": "stellic:1187:027f1f6095d7",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Computing at Carnegie Mellon",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "55f180a3fb0fadee6a07fab3b22441d0b337feb9670713c3e602c0baecf28c6a"
+    },
+    {
+      "id": "stellic:1187:69ea07a1ed86",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Creat Prod Reflect",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "fca80494a2fd2e1efdc4df40fc30ce1a60191d0e939e841f1168fd5abdc969bd"
+    },
+    {
+      "id": "stellic:1187:817016a8fb7c",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Creat Prod Reflect / 82-100 to 82-299",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "a7e0d2b6d94af9c7e52d213756d0c3743b04f68826c81c1ed4c9da53d4f709b7"
+    },
+    {
+      "id": "stellic:1187:b9920b9796d8",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Creat Prod Reflect / Courses from CFA Departments",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "75135b1b4bfe1094cd51afcb47c29a9be5dd52d03b20a60dd2c68b647d89d357"
+    },
+    {
+      "id": "stellic:1187:15ccbf581d8a",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Cultural Analysis",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "d948e1203201593394598fe155519ae75f47e6d6deda79eca545d92e891b8828"
+    },
+    {
+      "id": "stellic:1187:482934c75db7",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Econ Pol Soc Inst",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "58caa94a85c03506aa151ab0aefb0965cd258fd7ad9296d1e8349acf8d7aeabc"
+    },
+    {
+      "id": "stellic:1187:f26ebcd81ae7",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Freshman Seminar",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "d694b1c00856e21622d58b51772671cb29cbdbf1c5bb5c5a419f4df0ca421b84"
+    },
+    {
+      "id": "stellic:1187:9242e24b44e3",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Mathematical Sciences",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "609c675f4f8ad1f90589024ecfb66dd0287a7fbc8fc7444cc07610ba8c2c83da"
+    },
+    {
+      "id": "stellic:1187:9cd630495cab",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Mathematical Sciences / 21-122 or 21-124",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "65e4be41f0791be9dcbe5bc0554962dc03fcd19f07a99ea22a0e79e6232b540c"
+    },
+    {
+      "id": "stellic:1187:cbddbaec3525",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Science Core / Biological Sciences",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "c871e7ed2033e15564091a0b743bbfdbfc17b63bf32830d20cb8c317721bd486"
+    },
+    {
+      "id": "stellic:1187:b1517a5ecba5",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Science Core / Chemistry I",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "ab93463ff89b2fe0b3031ffe4b60607cfa5db6d25dc4d0a983c3e284a9a88e3c"
+    },
+    {
+      "id": "stellic:1187:8159224a0920",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Science Core / Chemistry II",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "77fd67a954f23d4633bb7ad0e2680f2bc689948cd3003c4861fe29c204f72aeb"
+    },
+    {
+      "id": "stellic:1187:cb47dda87e39",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Science Core / Physics I",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "fc8a4a59018739fcfe81692b3e88dda7306f9340142a9cfa14362dadb77a38eb"
+    },
+    {
+      "id": "stellic:1187:242d46e7e457",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Science Core / Physics II",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "93273444c017f371d7de8fb27132078216f1b1759798618edf2139a13f144431"
+    },
+    {
+      "id": "stellic:1187:8af1f9f545bc",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Science Core / Physiology",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "703fcd67a9951e70b04231846e420debdaf42297f174d20b4ec64fd18efa625c"
+    },
+    {
+      "id": "stellic:1187:a656107e99c7",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Statistics",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "3db1c9bcf82a731edec69859abc24edc224f4dc68ff500287fa404a6b187f173"
+    },
+    {
+      "id": "stellic:1187:19b5979cc3fc",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "World Culture",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "a4510ddafc160e4c180d93cda0081cdea901902dc5da8f9fbb63a1bbcf1ee5ef"
+    },
+    {
+      "id": "stellic:1187:c687b105cb3e",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Writing Expression",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "6c39ec696ce521d394fb051d7cba8f0c39b4c0428619d6ab271d2a9859ef411a"
+    },
+    {
+      "id": "stellic:1187:6e4e5275d0c0",
+      "college": "SHS",
+      "curriculum": "EY2018 Pittsburgh - SHS General Education Requirements",
+      "category": "Writing Expression / Writing about Data, Writing about Literature, Art, and Culture, and Writing about Public Problems",
+      "program_id": 1187,
+      "audit_id": 2594,
+      "course_set": "d4de7d047e8479ac8f2e9cd05f78a4e6cf7129e710abe565b39d66ce02ca2eae"
+    },
+    {
+      "id": "stellic:718:bb248c77dc7d",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Cog Choice Behavior",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "79e2b0e963dd04a066345a1ad95597435cf12e77f408a15f687decf9459ae39c"
+    },
+    {
+      "id": "stellic:718:4f531922e0c1",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Computational Reasoning",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "c54b5fe1eb8ba081c1f0d68a3a9150177e6c5975a7230d689dce3ec198bc5e9d"
+    },
+    {
+      "id": "stellic:718:d8167b3c992a",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Computational Reasoning / Computing Courses",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "ea8901cb0c05ff7fdaaf9eb3f1290f65e48c10260bb4fb19c09501f3f38bf0e9"
+    },
+    {
+      "id": "stellic:718:027f1f6095d7",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Computing at Carnegie Mellon",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "55f180a3fb0fadee6a07fab3b22441d0b337feb9670713c3e602c0baecf28c6a"
+    },
+    {
+      "id": "stellic:718:69ea07a1ed86",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Creat Prod Reflect",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "fca80494a2fd2e1efdc4df40fc30ce1a60191d0e939e841f1168fd5abdc969bd"
+    },
+    {
+      "id": "stellic:718:817016a8fb7c",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Creat Prod Reflect / 82-100 to 82-299",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "a7e0d2b6d94af9c7e52d213756d0c3743b04f68826c81c1ed4c9da53d4f709b7"
+    },
+    {
+      "id": "stellic:718:b9920b9796d8",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Creat Prod Reflect / Courses from CFA Departments",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "75135b1b4bfe1094cd51afcb47c29a9be5dd52d03b20a60dd2c68b647d89d357"
+    },
+    {
+      "id": "stellic:718:15ccbf581d8a",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Cultural Analysis",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "d948e1203201593394598fe155519ae75f47e6d6deda79eca545d92e891b8828"
+    },
+    {
+      "id": "stellic:718:482934c75db7",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Econ Pol Soc Inst",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "58caa94a85c03506aa151ab0aefb0965cd258fd7ad9296d1e8349acf8d7aeabc"
+    },
+    {
+      "id": "stellic:718:f26ebcd81ae7",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Freshman Seminar",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "d694b1c00856e21622d58b51772671cb29cbdbf1c5bb5c5a419f4df0ca421b84"
+    },
+    {
+      "id": "stellic:718:9242e24b44e3",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Mathematical Sciences",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "609c675f4f8ad1f90589024ecfb66dd0287a7fbc8fc7444cc07610ba8c2c83da"
+    },
+    {
+      "id": "stellic:718:9cd630495cab",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Mathematical Sciences / 21-122 or 21-124",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "65e4be41f0791be9dcbe5bc0554962dc03fcd19f07a99ea22a0e79e6232b540c"
+    },
+    {
+      "id": "stellic:718:cbddbaec3525",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Science Core / Biological Sciences",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "c871e7ed2033e15564091a0b743bbfdbfc17b63bf32830d20cb8c317721bd486"
+    },
+    {
+      "id": "stellic:718:b1517a5ecba5",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Science Core / Chemistry I",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "ab93463ff89b2fe0b3031ffe4b60607cfa5db6d25dc4d0a983c3e284a9a88e3c"
+    },
+    {
+      "id": "stellic:718:8159224a0920",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Science Core / Chemistry II",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "77fd67a954f23d4633bb7ad0e2680f2bc689948cd3003c4861fe29c204f72aeb"
+    },
+    {
+      "id": "stellic:718:cb47dda87e39",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Science Core / Physics I",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "04bbec35dedd33a007018cd9325fd925688b9c5df684a01b70b74e9c4dba7c93"
+    },
+    {
+      "id": "stellic:718:242d46e7e457",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Science Core / Physics II",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "650b01dea86d4238e57796cbab1a2229b5449642652b3e2d10ae4751d5467851"
+    },
+    {
+      "id": "stellic:718:8af1f9f545bc",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Science Core / Physiology",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "703fcd67a9951e70b04231846e420debdaf42297f174d20b4ec64fd18efa625c"
+    },
+    {
+      "id": "stellic:718:a656107e99c7",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Statistics",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "3db1c9bcf82a731edec69859abc24edc224f4dc68ff500287fa404a6b187f173"
+    },
+    {
+      "id": "stellic:718:19b5979cc3fc",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "World Culture",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "a4510ddafc160e4c180d93cda0081cdea901902dc5da8f9fbb63a1bbcf1ee5ef"
+    },
+    {
+      "id": "stellic:718:c687b105cb3e",
+      "college": "SHS",
+      "curriculum": "SHS General Education Requirements (2008)",
+      "category": "Writing Expression",
+      "program_id": 718,
+      "audit_id": 108,
+      "course_set": "add94543a0fca6bd54f907b09464d71fbccd55a5770c78a11001dbc703ddb969"
     },
     {
       "id": "stellic:1172:3f987649f5f8",

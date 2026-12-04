@@ -1,7 +1,9 @@
 import type { FilterChoices } from "./search.ts";
 
+// CMU degree/department names: https://www.cmu.edu/hub/legend2.html
 const colleges: Record<string, string> = {
   SCS: "School of Computer Science",
+  SHS: "Science and Humanities Scholars",
   CIT: "College of Engineering",
   MCS: "Mellon College of Science",
   Dietrich: "Dietrich College",
@@ -11,6 +13,7 @@ const colleges: Record<string, string> = {
   Qatar: "Carnegie Mellon Qatar",
 };
 const degrees: Record<string, string> = {
+  SHS: "Science and Humanities Scholars",
   BHA: "Humanities and Arts",
   BCA: "Computer Science and Arts",
   BCSA: "Computer Science and Arts",
@@ -30,7 +33,7 @@ const degrees: Record<string, string> = {
 const entryYear = /\bEY(20[0-9]{2})(?:\s*-\s*(?:EY)?(20[0-9]{2}))?(\+)?/u;
 function expandDegrees(value: string): string {
   return value.replaceAll(
-    /\b(?:BHA|BCA|BCSA|BSA|BESA|BA|CS|CB|AI|HCI|ROB|BSC|CMY|MSC|PHY)\b/gu,
+    /\b(?:SHS|BHA|BCA|BCSA|BSA|BESA|BA|CS|CB|AI|HCI|ROB|BSC|CMY|MSC|PHY)\b/gu,
     (abbreviation) => degrees[abbreviation] ?? abbreviation,
   );
 }
@@ -45,7 +48,7 @@ export function curriculumLabel(value: string): string {
       .replaceAll(/general education(?: requirements?| courses)?/giu, "")
       .replaceAll(/university core requirements/giu, "University Core")
       .replaceAll(
-        /\b(?:SCS|MCS|CIT|DC|SHS|Dietrich College|Mellon College of Science|Carnegie Institute of Technology|Tepper|Qatar)\b/gu,
+        /\b(?:SCS|MCS|CIT|DC|Dietrich College|Mellon College of Science|Carnegie Institute of Technology|Tepper|Qatar)\b/gu,
         "",
       )
       .replaceAll(/\s+/gu, " ")
