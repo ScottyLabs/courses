@@ -40,7 +40,7 @@
           {:else if instructorsError}<button onclick={() => sectionsOpen = true}>Unavailable. View sections to retry</button>
           {:else if !semesters.length}<span>Select a semester</span>
           {:else if !instructors.length}<span>Not listed for the selected semesters</span>
-          {:else}{#each instructors as instructor, index}{#if index > 0}<span aria-hidden="true">, </span>{/if}<a href={`/instructors?${new URLSearchParams({ q: instructor.name })}`} title={instructor.terms.map(termLabel).join(', ')}>{instructor.name}</a>{/each}{/if}
+          {:else}{#each instructors.length > 3 ? instructors.slice(0, 2) : instructors as instructor, index}{#if index > 0}<span aria-hidden="true">, </span>{/if}<a href={`/instructors?${new URLSearchParams({ q: instructor.name })}`} title={instructor.terms.map(termLabel).join(', ')}>{instructor.name}</a>{/each}{#if instructors.length > 3}<span aria-hidden="true">, </span><button aria-label={`View all ${instructors.length} instructors in sections`} onclick={() => sectionsOpen = true}>{instructors.length - 2} more</button>{/if}{/if}
         </p>
       {/if}
     </header>
