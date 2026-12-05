@@ -232,11 +232,11 @@
   .member-sort-notice { margin-top: 12px; }
   .result-controls label { display: flex; flex-direction: column; gap: 6px; color: var(--color-fg-black); font-size: 12px; line-height: 16px; font-weight: 600; }
   .toolbar p { color: var(--color-fg-gray); font-size: 14px; font-weight: 600; line-height: 20px; }
-  select { width: 184px; height: 36px; padding: 6px 34px 6px 12px; border: 1px solid var(--color-fg-light-gray); border-radius: 8px; color: var(--color-fg-black); background: white url('/design/search/chevron-down.svg') no-repeat right 10px center / 20px; font-size: 14px; font-weight: 400; cursor: pointer; }
+  select { width: 184px; height: 36px; padding: 6px 34px 6px 12px; border: 1px solid var(--color-fg-light-gray); border-radius: 8px; color: var(--color-fg-black); background: var(--color-bg-primary) url('/design/search/chevron-down.svg') no-repeat right 10px center / 20px; font-size: 14px; font-weight: 400; cursor: pointer; }
   select:focus-visible { outline: 2px solid #0d89be; outline-offset: 2px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .chips button { display: flex; align-items: center; gap: 4px; min-height: 25px; max-width: 100%; text-align: left; padding: 4px 8px; border: 1px solid #d6d6d6; border-radius: 4px; font-size: 12px; font-weight: 500; color: #1e1e1e; cursor: pointer; }
-  .results { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 24px; background: var(--color-bg-secondary); }
+  .chips button { display: flex; align-items: center; gap: 4px; min-height: 25px; max-width: 100%; text-align: left; padding: 4px 8px; border: 1px solid var(--color-border-strong); border-radius: 4px; font-size: 12px; font-weight: 500; color: var(--color-fg-black); cursor: pointer; }
+  .results { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 24px; background: var(--color-bg-secondary); }
   .results::-webkit-scrollbar { width: 4px; }
   .results::-webkit-scrollbar-thumb { border-radius: 32px; background: #808080; }
   .data-notice { font-size: 12px; line-height: 18px; color: var(--color-fg-gray); }
@@ -252,8 +252,8 @@
   .show-filters { margin-bottom: 16px; }
   .search-header:has(.show-filters) { height: auto; min-height: 160px; }
   @media (min-width: 761px) {
-    :global(body:has(.course-search)) { height: 100dvh; overflow: hidden; }
-    :global(body:has(.course-search) > header), :global(body:has(.course-search) > footer) { flex-shrink: 0; }
+    .course-search { align-items: flex-start; }
+    .search-content { align-self: stretch; }
   }
   @media (max-width: 760px) {
     .course-search { flex-direction: column; }

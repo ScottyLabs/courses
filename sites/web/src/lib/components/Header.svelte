@@ -131,6 +131,7 @@
 </header>
 
 <style>
+  header :global(nav a[aria-current]) { color: var(--color-brand); }
   @media (min-width: 1024px) {
     header { display: grid; grid-template-columns: minmax(190px, 388px) minmax(0, 1fr) auto; height: 85px; min-height: 85px; padding: 0 32px; gap: 0; position: relative; z-index: 5; box-shadow: 0 2px 4px #00000040; }
     header > a { grid-column: 1; grid-row: 1; justify-self: start; }
@@ -139,7 +140,7 @@
     header > div.relative { grid-column: 2; grid-row: 1; }
     header :global(nav) { gap: 32px; }
     header :global(nav a) { gap: 10px; }
-    header :global(nav a[aria-current]) { color: #0d89be; }
+    header :global(nav a[aria-current]) { color: var(--color-brand); }
     header > div:last-child { grid-column: 3; grid-row: 1; gap: 32px; margin-left: 24px; }
   }
   @media (min-width: 1024px) and (max-width: 1250px) {

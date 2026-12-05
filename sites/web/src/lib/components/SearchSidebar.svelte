@@ -139,8 +139,9 @@
   .semester-count select { height: 28px; min-width: 0; flex: 1; margin: 0; border-radius: 8px; font-size: 12px; font-weight: 400; padding-block: 3px; background-image: none; }
   .seasons { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; }
   .seasons label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 6px 0; }
-  .seasons input { width: 16px; height: 16px; padding: 0; border: 1px solid #1e1e1e; border-radius: 4px; color: var(--color-fg-black); }
+  .seasons input { width: 16px; height: 16px; padding: 0; border: 1px solid var(--color-fg-light-gray); border-radius: 4px; color: var(--color-fg-black); }
   .seasons input:checked { background: transparent url('/design/search/checked.svg') center / 16px no-repeat; border-color: transparent; }
   @media (min-width: 761px) and (max-width: 1100px) { aside { width: 320px; } .filters { width: auto; margin-inline: 24px; } .seasons label { gap: 6px; padding: 4px 0; } }
+  @media (min-width: 761px) { aside { position: sticky; top: 0; height: 100dvh; } }
   @media (max-width: 760px) { aside { width: 100%; border-right: 0; border-bottom: 1px solid var(--color-border); } .filters { width: auto; margin-inline: 24px; } .filter-scroll { overflow: visible; } }
 </style>

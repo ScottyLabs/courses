@@ -7,8 +7,41 @@
   --color-bg-secondary: #f0f4f8;
   --color-fg-black: #4a5662;
   --color-fg-light-gray: #9eb1c2;
-  --color-fg-gray: #7a8fa3;
+  --color-fg-gray: #596f82;
   --color-border: #d9e1e7;
   --color-border-strong: #c7d2dc;
-  --color-brand: #0d89be;
+  --color-brand: #086d99;
+}
+
+:root {
+  color-scheme: light;
+}
+:root.dark {
+  color-scheme: dark;
+  --color-bg-primary: #202123;
+  --color-bg-secondary: #17181a;
+  --color-fg-black: #e8e8e9;
+  --color-fg-gray: #b0b1b5;
+  --color-fg-light-gray: #888b91;
+  --color-border: #383a3e;
+  --color-border-strong: #505359;
+  --color-brand: #66c9f0;
+}
+body {
+  background: var(--color-bg-secondary);
+  color: var(--color-fg-black);
+}
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  color: var(--color-fg-black);
+  background-color: var(--color-bg-primary);
+}
+:root.dark .design-icon img {
+  filter: invert(1);
+  mix-blend-mode: screen;
+}
+
+:root.dark .course-search select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23b0b1b5' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
