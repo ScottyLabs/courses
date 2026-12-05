@@ -47,7 +47,7 @@
               {#each offering.sections as section, index (`${section.id}-${index}`)}
                 <tr><td>{termLabel(offering.term)}</td><td><strong>{section.label}</strong>{#if section.kind}<small>{section.kind}</small>{/if}</td>
                   <td>{#each section.meetings as meeting}<div>{meeting.days.join('') || 'Days TBA'} {meeting.startsAt && meeting.endsAt ? `${meeting.startsAt}-${meeting.endsAt}` : 'Time TBA'}</div>{:else}TBA{/each}</td>
-                  {#if $canAccessMemberData}<td>{section.instructors.join(', ') || 'Not listed'}</td><td>{#each section.meetings as meeting}<div>{meeting.location || 'TBA'}</div>{:else}TBA{/each}</td>{/if}
+                  {#if $canAccessMemberData}<td>{#each section.instructors as instructor, index}{#if index > 0}, {/if}<a class="instructor-link" href={`/instructors?${new URLSearchParams({ q: instructor })}`}>{instructor}</a>{:else}Not listed{/each}</td><td>{#each section.meetings as meeting}<div>{meeting.location || 'TBA'}</div>{:else}TBA{/each}</td>{/if}
                 </tr>
               {:else}<tr><td>{termLabel(offering.term)}</td><td colspan={$canAccessMemberData ? 4 : 2}>No section details available for this offering.</td></tr>{/each}
             {/each}
@@ -59,6 +59,9 @@
 {/if}
 
 <style>
+  .instructor-link { text-decoration: underline; text-underline-offset: 3px; }
+  .instructor-link:hover { color: var(--color-brand); }
+  .instructor-link:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
   small { display: block; color: var(--color-fg-gray); font-size: 11px; line-height: 16px; font-weight: 400; }
   .section-panel { margin-top: 12px; padding: 12px; border-radius: 5px; background: var(--color-bg-secondary); font-size: 12px; line-height: 20px; }
   .table-scroll { overflow-x: auto; }

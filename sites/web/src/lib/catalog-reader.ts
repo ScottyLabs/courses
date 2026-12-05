@@ -1,5 +1,6 @@
 import { createCourseOfferingReader } from "./course-offerings.ts";
 import { createSearchReader } from "./catalog-search.ts";
+import { createInstructorReader } from "./instructor-details.ts";
 
 type Query = (sql: string, bind: (string | number)[]) => Promise<unknown[]>;
 
@@ -47,7 +48,7 @@ export type CoursePageOptions = CatalogPageOptions &
 export type InstructorPageOptions = CatalogPageOptions & {
   search?: string;
   department?: string;
-  sort?: Sort<"name" | "department" | "id">;
+  sort?: Sort<"name" | "department" | "id" | "activity">;
 };
 
 export type CatalogCourse = {
@@ -75,10 +76,9 @@ const courseSorts = {
   level: "level",
   units: "units",
 };
-
 const memberCourseSorts = { ...courseSorts, overallCourse: "overall_course" };
-
 const instructorSorts = {
+  activity: "coalesce(json_extract(payload_json, '$.activity_order'), 0)",
   id: "id",
   name: "name COLLATE NOCASE",
   department: "department COLLATE NOCASE",
@@ -210,11 +210,15 @@ function courses(queryPublic: Query, queryMember: Query, options: CoursePageOpti
 }
 
 function instructors(queryMember: Query, options: InstructorPageOptions) {
-  const clauses = [];
-  const params = [];
+  const clauses: string[] = [
+    "trim(replace(coalesce(name, ''), '[]', '')) <> ''",
+    "lower(trim(name)) NOT IN ('none','null','n/a','tba','tbd','staff','unknown','instructor')",
+    "coalesce(json_extract(payload_json, '$.has_activity'), 1) = 1",
+  ];
+  const params: (string | number)[] = [];
   const search = options.search?.trim().toLowerCase() ?? "";
   if (search) {
-    clauses.push("instr(lower(name || ' ' || coalesce(department, '')), ?) > 0");
+    clauses.push("instr(lower(id || ' ' || name || ' ' || coalesce(department, '')), ?) > 0");
     params.push(search);
   }
   const department = options.department?.trim() ?? "";
@@ -223,18 +227,39 @@ function instructors(queryMember: Query, options: InstructorPageOptions) {
     params.push(department);
   }
 
-  return pager<CatalogInstructor>(
+  const pages = pager<CatalogInstructor>(
     queryMember,
     `SELECT id, name, coalesce(department, '') AS department FROM catalog_instructors
        ${clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : ""}
-       ORDER BY ${orderBy(instructorSorts, options.sort ?? { field: "name" }, "id")}`,
+       ORDER BY ${orderBy(instructorSorts, options.sort ?? { field: "activity", direction: "desc" }, "name COLLATE NOCASE, id")}`,
     params,
     options,
   );
+  return {
+    ...pages,
+    count: async () => {
+      options.signal?.throwIfAborted();
+      const rows = await queryMember(
+        `SELECT count(*) AS total FROM catalog_instructors ${clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : ""}`,
+        params,
+      );
+      options.signal?.throwIfAborted();
+      const row = rows[0];
+      if (
+        typeof row !== "object" ||
+        row === null ||
+        !("total" in row) ||
+        typeof row.total !== "number"
+      )
+        throw new TypeError("Invalid instructor count");
+      return row.total;
+    },
+  };
 }
 
 export function createCatalogReader(queryPublic: Query, queryMember: Query, searchSql = "") {
   return {
+    getInstructor: createInstructorReader(queryMember),
     ...createSearchReader(queryPublic, queryMember, searchSql),
     ...createCourseOfferingReader(queryPublic, queryMember),
     listCourses: async (options: CoursePageOptions = {}) => {
@@ -244,8 +269,9 @@ export function createCatalogReader(queryPublic: Query, queryMember: Query, sear
     streamCourses: (options: CoursePageOptions = {}) =>
       courses(queryPublic, queryMember, options).stream(),
     listInstructors: async (options: InstructorPageOptions = {}) => {
-      const page = await instructors(queryMember, options).page();
-      return page;
+      const reader = instructors(queryMember, options);
+      const [page, total] = await Promise.all([reader.page(), reader.count()]);
+      return { ...page, total };
     },
     streamInstructors: (options: InstructorPageOptions = {}) =>
       instructors(queryMember, options).stream(),

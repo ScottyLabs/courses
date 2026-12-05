@@ -192,6 +192,7 @@ export const {
   getCourseOffering,
   streamCourses,
   listInstructors,
+  getInstructor,
   streamInstructors,
   listTerms,
   searchCourses,

@@ -21,8 +21,11 @@ function withCatalog(
           ('', '15-300', 'Theory', 'Systems and proofs', 'Computer Science', 300, 12, 'spring', 4.5),
           ('', '21-100', 'Systems', '', 'Mathematics', 100, 9, 'fall', NULL),
           ('F26', '15-200', 'Systems', 'Advanced', 'Computer Science', 200, 9, 'fall|spring', 4.1);
-        CREATE TABLE catalog_instructors (id TEXT PRIMARY KEY, name TEXT, department TEXT);
-        INSERT INTO catalog_instructors VALUES ('2', 'Ada', 'CS'), ('1', 'Ada', 'CS'), ('3', 'Grace', NULL);
+        CREATE TABLE catalog_instructors (id TEXT PRIMARY KEY, name TEXT, department TEXT, payload_json TEXT DEFAULT '{}');
+        INSERT INTO catalog_instructors(id,name,department) VALUES ('2', 'Ada', 'CS'), ('1', 'Ada', 'CS'), ('3', 'Grace', NULL);
+        INSERT INTO catalog_instructors VALUES ('bad','','','{}'), ('array','[] []','','{}'), ('inactive','Ada Retired','CS','{"has_activity":false}');
+        UPDATE catalog_instructors SET payload_json='{"activity_order":5}' WHERE id='1';
+        UPDATE catalog_instructors SET payload_json='{"activity_order":4}' WHERE id='2';
         CREATE TABLE catalog_terms (id TEXT PRIMARY KEY, sort_order INTEGER, payload_json TEXT);
         INSERT INTO catalog_terms VALUES ('F26', 1, '{"label":"Fall 2026"}'), ('S27', 0, '{"label":"Spring 2027"}');
         CREATE TABLE catalog_coverage (dataset TEXT, term_id TEXT);
@@ -131,6 +134,19 @@ void test(
       { id: "F26", label: "Fall 2026", hasCourses: true },
     ]);
     assert.deepEqual(calls, ["member", "member", "member", "public"]);
+  }),
+);
+
+void test(
+  "instructor result counts match filtered pages and support ID lookup",
+  withCatalog(async (catalog) => {
+    const result = await catalog.listInstructors({ search: "ada", pageSize: 1 });
+    assert.equal(result.total, 2);
+    assert.equal(result.items.length, 1);
+    assert.equal(result.nextPage, 2);
+    const byId = await catalog.listInstructors({ search: "3" });
+    assert.equal(byId.total, 1);
+    assert.equal(byId.items[0].name, "Grace");
   }),
 );
 
