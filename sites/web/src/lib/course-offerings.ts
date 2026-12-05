@@ -13,6 +13,24 @@ export type CourseSection = {
 };
 export type CourseOffering = { term: string; sections: CourseSection[] };
 
+export type OfferingInstructor = { name: string; terms: string[] };
+export function offeringInstructors(offerings: CourseOffering[]): OfferingInstructor[] {
+  const instructors = new Map<string, Set<string>>();
+  for (const offering of offerings) {
+    for (const section of offering.sections) {
+      for (const name of section.instructors) {
+        if (name.trim() === "") continue;
+        const terms = instructors.get(name) ?? new Set<string>();
+        terms.add(offering.term);
+        instructors.set(name, terms);
+      }
+    }
+  }
+  return [...instructors]
+    .map(([name, terms]) => ({ name, terms: newestTerms([...terms]) }))
+    .toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

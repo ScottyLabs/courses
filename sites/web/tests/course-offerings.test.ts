@@ -5,6 +5,7 @@ import {
   decodeCourseOffering,
   fetchCourseOffering,
   newestTerms,
+  offeringInstructors,
 } from "../src/lib/course-offerings.ts";
 
 const course = {
@@ -83,3 +84,27 @@ void test("offering terms default to the newest available year and semester with
     "F25",
   ]);
 });
+
+void test("selected offering instructors are deduplicated across sections and retain their semester attribution", () => {
+  const fall = {
+    term: "F26",
+    sections: [instructorSection(["Ada", "Grace"]), instructorSection(["Ada", ""])],
+  };
+  const spring = { term: "S26", sections: [instructorSection(["Grace"])] };
+  assert.deepEqual(offeringInstructors([fall, spring]), [
+    { name: "Ada", terms: ["F26"] },
+    { name: "Grace", terms: ["F26", "S26"] },
+  ]);
+  assert.deepEqual(offeringInstructors([spring]), [{ name: "Grace", terms: ["S26"] }]);
+  assert.deepEqual(offeringInstructors([]), []);
+});
+
+function instructorSection(instructors: string[]) {
+  return {
+    id: "A",
+    label: "A",
+    kind: "Lecture",
+    instructors,
+    meetings: [],
+  };
+}

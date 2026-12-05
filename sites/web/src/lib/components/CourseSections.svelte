@@ -1,15 +1,16 @@
 <script lang="ts">
   import { getCourseOffering } from '$lib/catalog-sqlite';
-  import { fetchCourseOffering, termLabel } from '$lib/course-offerings';
-  import type { CourseOffering } from '$lib/course-offerings';
+  import { fetchCourseOffering, termLabel, offeringInstructors } from '$lib/course-offerings';
+  import type { CourseOffering, OfferingInstructor } from '$lib/course-offerings';
   import { canAccessMemberData, session } from '$lib/session';
 
-  let { code, terms, open }: { code: string; terms: string[]; open: boolean } = $props();
+  let { code, terms, open, oninstructors }: { code: string; terms: string[]; open: boolean; oninstructors?: (items: OfferingInstructor[], loading: boolean, error: string) => void } = $props();
   let offerings = $state<CourseOffering[]>([]);
   let loading = $state(false);
   let error = $state('');
   let revision = $state(0);
   const panelId = $derived(`sections-${code}`);
+  const shouldLoad = $derived(open || $canAccessMemberData);
 
   $effect(() => {
     $session;
@@ -18,7 +19,7 @@
     const activeTerms = [...terms];
     revision;
     offerings = []; error = ''; loading = false;
-    if (!open || !activeTerms.length) return;
+    if (!shouldLoad || !activeTerms.length) return;
     const controller = new AbortController();
     loading = true;
     void Promise.all(activeTerms.map(async term => {
@@ -28,6 +29,10 @@
       .catch((issue: unknown) => { if (!controller.signal.aborted) error = issue instanceof Error ? issue.message : 'Sections are unavailable.'; })
       .finally(() => { if (!controller.signal.aborted) loading = false; });
     return () => controller.abort();
+  });
+
+  $effect(() => {
+    oninstructors?.($canAccessMemberData ? offeringInstructors(offerings) : [], loading, error);
   });
 
 </script>

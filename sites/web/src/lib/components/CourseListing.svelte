@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { CourseSummary } from '$lib/search';
-  import { newestTerms } from '$lib/course-offerings';
+  import { newestTerms, termLabel, type OfferingInstructor } from '$lib/course-offerings';
   import { canAccessMemberData, loggedIn, refreshSession } from '$lib/session';
   import DesignIcon from './DesignIcon.svelte';
   import SignInNotice from './SignInNotice.svelte';
@@ -16,6 +16,9 @@
   let expanded = $state(false);
   let sectionsOpen = $state(false);
   let semesters = $state<string[]>([]);
+  let instructors = $state<OfferingInstructor[]>([]);
+  let instructorsLoading = $state(false);
+  let instructorsError = $state('');
   const orderedTerms = $derived(newestTerms(course.offeredTerms));
   const descriptionId = $derived(`course-description-${course.id}`);
 
@@ -30,6 +33,16 @@
       {#if detail}<h1><span class="code">{course.code}</span> {course.name}</h1>
       {:else}<h2><a href={`/courses/${encodeURIComponent(course.code)}`}><span class="code">{course.code}</span> {course.name}</a></h2>{/if}
       <p class="department">{course.department}</p>
+      {#if $canAccessMemberData}
+        <p class="selected-instructors" aria-label="Instructors for selected semesters">
+          <span class="instructor-label">Instructors:</span>
+          {#if instructorsLoading}<span>Loading...</span>
+          {:else if instructorsError}<button onclick={() => sectionsOpen = true}>Unavailable. View sections to retry</button>
+          {:else if !semesters.length}<span>Select a semester</span>
+          {:else if !instructors.length}<span>Not listed for the selected semesters</span>
+          {:else}{#each instructors as instructor, index}{#if index > 0}<span aria-hidden="true">, </span>{/if}<a href={`/instructors?${new URLSearchParams({ q: instructor.name })}`} title={instructor.terms.map(termLabel).join(', ')}>{instructor.name}</a>{/each}{/if}
+        </p>
+      {/if}
     </header>
 
     <div class="course-facts" aria-label="Course facts">
@@ -75,7 +88,7 @@
     </button>
     {#if !$canAccessMemberData}<SignInNotice compact message="view instructors and class locations" />{/if}
   </div>
-  <CourseSections code={course.code} terms={semesters} open={sectionsOpen} />
+  <CourseSections code={course.code} terms={semesters} open={sectionsOpen} oninstructors={(items, pending, error) => { instructors = items; instructorsLoading = pending; instructorsError = error; }} />
   {@render children?.()}
 </article>
 
@@ -91,6 +104,11 @@
   .detail .description { font-size: 16px; line-height: 24px; }
   .code { margin-right: 5px; font-weight: 700; white-space: nowrap; }
   .department { margin: 3px 0 0; color: var(--color-fg-gray); font-size: 14px; font-weight: 500; line-height: 22px; }
+  .selected-instructors { margin-top: 4px; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+  .instructor-label { margin-right: 4px; color: var(--color-fg-gray); }
+  .selected-instructors span[aria-hidden] { margin-right: 4px; }
+  .selected-instructors a, .selected-instructors button { text-decoration: underline; text-underline-offset: 3px; }
+  .selected-instructors button { cursor: pointer; }
   .save { position: absolute; top: 19px; right: 18px; display: inline-flex; justify-content: center; align-items: center; width: 34px; height: 34px; border-radius: 6px; cursor: pointer; }
   .save:hover, .save.saved { background: var(--color-bg-secondary); }
   .save.saved { outline: 1px solid var(--color-fg-light-gray); }
