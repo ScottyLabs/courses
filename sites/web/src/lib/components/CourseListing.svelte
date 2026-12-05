@@ -19,10 +19,12 @@
   let instructors = $state<OfferingInstructor[]>([]);
   let instructorsLoading = $state(false);
   let instructorsError = $state('');
+  let instructorsExpanded = $state(false);
   const orderedTerms = $derived(newestTerms(course.offeredTerms));
   const descriptionId = $derived(`course-description-${course.id}`);
 
   $effect(() => { course.code; semesters = orderedTerms.slice(0, 1); sectionsOpen = false; expanded = false; });
+  $effect(() => { course.code; semesters; instructorsExpanded = false; });
 </script>
 
 <article class:detail aria-label={`${course.code} ${course.name}`} aria-busy={loading}>
@@ -40,7 +42,7 @@
           {:else if instructorsError}<button onclick={() => sectionsOpen = true}>Unavailable. View sections to retry</button>
           {:else if !semesters.length}<span>Select a semester</span>
           {:else if !instructors.length}<span>Not listed for the selected semesters</span>
-          {:else}{#each instructors.length > 3 ? instructors.slice(0, 2) : instructors as instructor, index}{#if index > 0}<span aria-hidden="true">, </span>{/if}<a href={`/instructors?${new URLSearchParams({ q: instructor.name })}`} title={instructor.terms.map(termLabel).join(', ')}>{instructor.name}</a>{/each}{#if instructors.length > 3}<span aria-hidden="true">, </span><button aria-label={`View all ${instructors.length} instructors in sections`} onclick={() => sectionsOpen = true}>{instructors.length - 2} more</button>{/if}{/if}
+          {:else}{#each instructors.length > 3 && !instructorsExpanded ? instructors.slice(0, 2) : instructors as instructor, index}{#if index > 0}<span aria-hidden="true">, </span>{/if}<a href={`/instructors?${new URLSearchParams({ q: instructor.name })}`} title={instructor.terms.map(termLabel).join(', ')}>{instructor.name}</a>{/each}{#if instructors.length > 3}<span aria-hidden="true">, </span><button aria-expanded={instructorsExpanded} aria-label={instructorsExpanded ? `Show fewer instructors for ${course.code}` : `Show all ${instructors.length} instructors for ${course.code}`} onclick={() => instructorsExpanded = !instructorsExpanded}>{instructorsExpanded ? 'Show less' : `${instructors.length - 2} more`}</button>{/if}{/if}
         </p>
       {/if}
     </header>
