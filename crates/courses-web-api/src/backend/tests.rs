@@ -525,3 +525,43 @@ async fn finals_are_private_and_deleting_another_users_import_is_impossible() {
     );
     std::fs::remove_dir_all(&b.catalog).unwrap();
 }
+
+#[tokio::test]
+async fn instructor_history_is_member_only_and_directory_omits_placeholder_and_inactive_entries() {
+    let b = fixture();
+    let db = Connection::open(b.catalog.join("member.sqlite")).unwrap();
+    db.execute_batch("CREATE TABLE catalog_instructor_fces(instructor_id TEXT,term_id TEXT,course_code TEXT,payload_json TEXT);").unwrap();
+    for (id, name, activity, available) in [
+        ("one", "Ada", 80, true),
+        ("blank", "[] []", 90, true),
+        ("inactive", "Former", 0, false),
+    ] {
+        db.execute("INSERT INTO catalog_instructors VALUES(?,?,NULL,?)", params![id,name,json!({"id":id,"name":name,"activity_order":activity,"has_activity":available,"fce_history_version":1}).to_string()]).unwrap();
+    }
+    db.execute("INSERT INTO catalog_instructor_fces VALUES('one','F10','15-100',?)", [json!({"term_id":"F10","course_code":"15-100","overall_teaching":4.5,"weights":{"overall_teaching":4}}).to_string()]).unwrap();
+    drop(db);
+    let listed = instructors(user("alice"), Extension(b.clone()), Query(HashMap::new()))
+        .await
+        .unwrap()
+        .0;
+    assert_eq!(listed["total"], 1);
+    assert_eq!(listed["items"][0]["id"], "one");
+    let detail = instructor(user("alice"), Extension(b.clone()), Path("one".into()))
+        .await
+        .unwrap()
+        .0;
+    assert_eq!(detail["fce_history"][0]["term_id"], "F10");
+    assert_eq!(detail["fce_history"][0]["overall_teaching"], 4.5);
+    assert_eq!(
+        instructor(
+            Err(StatusCode::UNAUTHORIZED),
+            Extension(b.clone()),
+            Path("one".into())
+        )
+        .await
+        .unwrap_err()
+        .0,
+        StatusCode::UNAUTHORIZED
+    );
+    std::fs::remove_dir_all(&b.catalog).unwrap();
+}

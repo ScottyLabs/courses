@@ -64,6 +64,14 @@ Only URLs are stored; downloads come from CMU Canvas. The public database exclud
 
 Full member catalogs retain FCE observations in `catalog_fces` and response-weighted course summaries. Browser snapshots omit raw observations and intermediate `catalog_fce_summary` rows, retaining the materialized rating/workload windows and embedded course summaries. The indexer builds the rating/workload search windows before generating browser snapshots. Public artifacts contain no FCE observations, summaries, or numeric aggregates. LDAP output is not imported.
 
+### Instructor FCE history
+
+`catalog_instructor_fces` exposes all available instructor/course/semester summaries in both member databases, independently of the browser's three-term course offering window. The underlying `catalog_instructor_fce_data` table uses typed columns and a primary key beginning with instructor ID; the JSON view keeps reader queries stable without duplicating JSON keys across every stored metric. Each row retains all FCE metrics, a response weight for each metric, observation and respondent counts, and enrollment totals. Missing scores stay null; zero-response surveys do not affect scores. Response rates use total responses divided by total enrollment when both counts are complete. The browser combines these sufficient statistics for the selected semesters, seasons, and courses, using each metric's own response count.
+
+The indexer links exact normalized instructor names first. Middle-name and initial variants require unique course-supported matches; different full first names are never merged just because they share an initial. Ambiguous or unmatched survey names receive stable `fce:` IDs, preserving historical instructors and courses absent from the current course catalog. Placeholder names are excluded. Instructors without section or survey activity remain addressable by ID but are omitted from directory results; recent activity sorts before names.
+
+The full member database retains every source observation, including unattributed records. TA records, missing names, and invalid course numbers are reported separately rather than silently attached to a faculty member. `report.json` records identity-link counts and summary coverage under `instructor_fces`, with `instructor_fce_version: 1`. The verifier independently checks summary weights against the raw observations and confirms identical full/browser member history and no public disclosure. Existing releases remain readable, but must be rebuilt and published to gain instructor FCE history.
+
 ## Encrypted FCE source
 
 The FCE source is maintained separately from catalog releases. There is currently no FCE scraper: an operator supplies a CSV and uploads it encrypted with the catalog key. Publishing the databases does not refresh this source.

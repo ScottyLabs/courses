@@ -7,7 +7,7 @@ use std::{
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 
-const METRICS: [(&str, &str); 11] = [
+pub(super) const METRICS: [(&str, &str); 11] = [
     ("hrs_per_week", "Hrs Per Week"),
     ("interest", "Interest in student learning"),
     ("clarity", "Clearly explain course requirements"),

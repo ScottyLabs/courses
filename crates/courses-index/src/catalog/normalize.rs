@@ -102,9 +102,24 @@ fn term(year: &Value, season: &Value) -> Option<String> {
     Some(format!("{prefix}{:02}", integer(year)?.rem_euclid(100)))
 }
 
-fn instructor(row: &Value, code: &str, instructors: &mut Rows) -> String {
-    let id = string(&row["id"]);
-    let name = join_fields(row, ["first_name", "last_name"]);
+fn instructor(row: &Value, code: &str, instructors: &mut Rows) -> Option<String> {
+    // Missing Stellic fields can be arrays. Never stringify them into a person's name.
+    let name = ["first_name", "last_name"]
+        .into_iter()
+        .filter_map(|key| row[key].as_str())
+        .map(str::trim)
+        .filter(|part| super::instructors::valid_name(part))
+        .collect::<Vec<_>>()
+        .join(" ");
+    if !super::instructors::valid_name(&name) {
+        return None;
+    }
+    let id = row["id"]
+        .as_str()
+        .map(str::to_owned)
+        .or_else(|| row["id"].as_u64().map(|id| id.to_string()))
+        .filter(|id| !id.trim().is_empty())
+        .unwrap_or_else(|| super::instructors::name_id(&name, "name"));
     let entry = instructors
         .entry(id.clone())
         .or_insert_with(|| json!({"id": id, "name": name, "courses": []}));
@@ -112,7 +127,7 @@ fn instructor(row: &Value, code: &str, instructors: &mut Rows) -> String {
     if !courses.iter().any(|course| course.as_str() == Some(code)) {
         courses.push(json!(code));
     }
-    name
+    Some(name)
 }
 
 fn join_fields(row: &Value, keys: [&str; 2]) -> String {
@@ -211,7 +226,7 @@ fn stellic_sections(
                         .collect();
                     let names: Vec<_> = array(&section["instructors"])
                         .iter()
-                        .map(|row| instructor(row, &code, instructors))
+                        .filter_map(|row| instructor(row, &code, instructors))
                         .collect();
                     let id = string(&section["id"]);
                     target.insert(id.clone(), json!({"id": id, "label": text_or(&section["name"], ""),
@@ -272,7 +287,7 @@ pub(super) fn load(source: &Path) -> Result<Catalog> {
         }
         let names: Vec<_> = array(&row["instructors"])
             .iter()
-            .map(|row| instructor(row, &code, &mut instructors))
+            .filter_map(|row| instructor(row, &code, &mut instructors))
             .collect();
         let requirements = |key: &str| {
             array(&row[key])
@@ -362,6 +377,7 @@ pub(super) fn load(source: &Path) -> Result<Catalog> {
     }
     Ok(Catalog {
         pagerank: Default::default(),
+        instructor_fces: Default::default(),
         fces: Vec::new(),
         fce_source_sha256: None,
         syllabi: Vec::new(),

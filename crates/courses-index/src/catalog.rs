@@ -15,6 +15,7 @@ use walkdir::WalkDir;
 mod departments;
 mod fce;
 mod geneds;
+mod instructors;
 mod normalize;
 mod pagerank;
 mod search;
@@ -30,6 +31,7 @@ struct Catalog {
     fces: Vec<Value>,
     fce_source_sha256: Option<String>,
     pagerank: crate::load::pagerank::PageRankResult,
+    instructor_fces: instructors::Audit,
 }
 
 pub fn build(source: &Path, output: &Path) -> Result<()> {
@@ -58,6 +60,11 @@ pub fn build_with_fces(source: &Path, output: &Path, fce_csv: Option<&Path>) -> 
         );
     }
     catalog.syllabi = syllabi::load(source, &mut catalog.courses)?;
+    catalog.instructor_fces = instructors::apply(
+        &catalog.courses,
+        &mut catalog.instructors,
+        &mut catalog.fces,
+    );
     // Link-only history can include terms absent from the course metadata.
     for course in &catalog.courses {
         for term in course["offered_terms"]
@@ -165,6 +172,7 @@ fn write_report(catalog: &Catalog, source: &Path, output: &Path) -> Result<()> {
         "pagerank": catalog.pagerank, "search_index_version": 1,
         "browser_projection_version": 2,
         "fce_rows": catalog.fces.len(), "fce_source_sha256": catalog.fce_source_sha256,
+        "instructor_fce_version": 1, "instructor_fces": catalog.instructor_fces,
         "section_dates": [audit.section_dates.first(), audit.section_dates.last()],
         "offering_years": [audit.offering_years.first(), audit.offering_years.last()],
         "terms": catalog.terms,
@@ -196,6 +204,7 @@ fn write_audience(catalog: &Catalog, output: &Path, audience: &str) -> Result<()
     }
     if member {
         tx.execute(coverage, params!["instructors", ""])?;
+        tx.execute(coverage, params!["instructor_fces", ""])?;
     }
     for (index, term) in catalog.terms.iter().enumerate() {
         let (season, year) = term.split_at(1);
@@ -335,13 +344,18 @@ fn write_audience(catalog: &Catalog, output: &Path, audience: &str) -> Result<()
             )?;
         }
         for instructor in &catalog.instructors {
+            for summary in instructor["fce_history"].as_array().into_iter().flatten() {
+                instructors::write_summary(&tx, instructor, summary)?;
+            }
+            let mut payload = instructor.clone();
+            payload.as_object_mut().unwrap().remove("fce_history");
             tx.execute(
                 "INSERT INTO catalog_instructors VALUES(?,?,?,?)",
                 params![
                     instructor["id"].as_str(),
                     instructor["name"].as_str(),
                     instructor.get("department").map_or(Some(""), Value::as_str),
-                    instructor.to_string(),
+                    payload.to_string(),
                 ],
             )?;
         }

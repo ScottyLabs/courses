@@ -72,6 +72,68 @@ def check_geneds(db, count, expected=None):
     return categories
 
 
+def check_instructor_fces(db, public, expected, full=None):
+    people = dict(db.execute("SELECT id,payload_json FROM catalog_instructors"))
+    summaries = db.execute("SELECT instructor_id,term_id,course_code,payload_json FROM catalog_instructor_fces ORDER BY 1,2,3").fetchall()
+    if public:
+        assert not people and not summaries
+        return summaries
+    assert len(summaries) == expected["summaries"]
+    assert expected["matched_rows"] + expected["fce_only_rows"] == expected["linked_rows"]
+    for raw in people.values():
+        person = json.loads(raw)
+        name = person["name"].strip()
+        assert name and "[]" not in name
+        assert person["fce_history_version"] == 1
+        assert "fce_history" not in person  # Directory reads must stay small.
+    observations = 0
+    for ident, term, code, raw in summaries:
+        assert ident in people
+        row = json.loads(raw)
+        assert (row["term_id"], row["course_code"]) == (term, code)
+        assert row["observations"] > 0
+        observations += row["observations"]
+        for key, weight in row["weights"].items():
+            assert weight >= 0
+            assert row[key] is None if weight == 0 else math.isfinite(row[key])
+        if row["total_students"] and row["n_responses"] is not None:
+            assert math.isclose(row["response_rate"], row["n_responses"] / row["total_students"] * 100)
+    assert observations == expected["linked_rows"]
+    if full is not None:
+        assert summaries == full
+    return summaries
+
+
+def check_instructor_fce_weights(db, summaries):
+    """Independently recompute every summary from the preserved source observations."""
+    metrics = ("hrs_per_week", "interest", "clarity", "objectives", "feedback", "importance", "explanation", "respect", "overall_teaching", "overall_course")
+    responses = "json_extract(payload_json,'$.n_responses')"
+    students = "json_extract(payload_json,'$.total_students')"
+    columns = ["count(*)", f"sum({responses})", f"count({responses})", f"sum({students})", f"count({students})"]
+    for key in metrics:
+        value = f"json_extract(payload_json,'$.{key}')"
+        present = f"{responses}>0 AND {value} IS NOT NULL"
+        columns.extend((f"sum(CASE WHEN {present} THEN {value}*{responses} ELSE 0 END)", f"sum(CASE WHEN {present} THEN {responses} ELSE 0 END)"))
+    query = "SELECT json_extract(payload_json,'$.instructor_id'),term_id,course_code," + ",".join(columns) + " FROM catalog_fces WHERE json_extract(payload_json,'$.instructor_id') IS NOT NULL GROUP BY 1,2,3"
+    source = {tuple(row[:3]): row[3:] for row in db.execute(query)}
+    assert len(source) == len(summaries)
+    for ident, term, code, raw in summaries:
+        values = source[(ident, term, code)]
+        summary = json.loads(raw)
+        observations, n_responses, response_counts, total_students, student_counts = values[:5]
+        assert summary["observations"] == observations
+        assert summary["n_responses"] == (n_responses if response_counts == observations else None)
+        assert summary["total_students"] == (total_students if student_counts == observations else None)
+        assert set(summary["weights"]) == {*metrics, "response_rate"}
+        for index, key in enumerate(metrics):
+            weighted_sum, weight = values[5 + index * 2:7 + index * 2]
+            assert summary["weights"][key] == weight
+            if weight:
+                assert math.isclose(summary[key], weighted_sum / weight, rel_tol=1e-9, abs_tol=1e-9)
+            else:
+                assert summary[key] is None
+
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--root", type=pathlib.Path, default=pathlib.Path("data/catalog"))
 root = parser.parse_args().root
@@ -110,9 +172,21 @@ for audience in ["public", "member"]:
         assert db.execute("SELECT count(*) FROM catalog_fces").fetchone()[0] == expected_fces
         if audience == "public":
             assert db.execute("SELECT count(*) FROM catalog_courses WHERE overall_course IS NOT NULL").fetchone()[0] == 0
+    instructor_summaries = None
+    if report.get("instructor_fce_version") == 1:
+        instructor_summaries = check_instructor_fces(db, audience == "public", report["instructor_fces"])
+        if audience == "member":
+            check_instructor_fce_weights(db, instructor_summaries)
+            linked = db.execute("SELECT count(*) FROM catalog_fces WHERE json_extract(payload_json,'$.instructor_id') IS NOT NULL").fetchone()[0]
+            audit = report["instructor_fces"]
+            assert linked == audit["linked_rows"]
+            assert linked + audit["unnamed_rows"] + audit["ta_rows"] + audit["invalid_course_rows"] == report["fce_rows"]
     browser_path = root / f"{audience}-browser.sqlite"
     with sqlite3.connect(browser_path) as browser:
         assert browser.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        if report.get("instructor_fce_version") == 1:
+            check_instructor_fces(browser, audience == "public", report["instructor_fces"], instructor_summaries)
+            assert browser.execute("SELECT id,payload_json FROM catalog_instructors ORDER BY id").fetchall() == db.execute("SELECT id,payload_json FROM catalog_instructors ORDER BY id").fetchall()
         if report.get("gened_mapping_version") == 1:
             check_geneds(browser, report["gened_categories"], gened_categories)
         if "pagerank" in report:

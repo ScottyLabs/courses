@@ -49,7 +49,7 @@ pub async fn instructors(
     require(user)?;
     let items = rows(
         &b.db(true)?,
-        "SELECT payload_json FROM catalog_instructors WHERE instr(lower(name || ' ' || department),?)>0 ORDER BY name,id",
+        "SELECT payload_json FROM catalog_instructors WHERE trim(replace(coalesce(name,''),'[]',''))<>'' AND lower(trim(name)) NOT IN ('none','null','n/a','tba','tbd','staff','unknown','instructor') AND coalesce(json_extract(payload_json,'$.has_activity'),1)=1 AND instr(lower(id || ' ' || name || ' ' || coalesce(department,'')),?)>0 ORDER BY coalesce(json_extract(payload_json,'$.activity_order'),0) DESC,name COLLATE NOCASE,id",
         vec![val(&q
             .get("search")
             .cloned()
@@ -65,16 +65,23 @@ pub async fn instructor(
     Path(id): Path<String>,
 ) -> ApiResult {
     require(user)?;
-    Ok(Json(
-        rows(
-            &b.db(true)?,
-            "SELECT payload_json FROM catalog_instructors WHERE id=?",
-            vec![val(&id)],
-        )?
-        .into_iter()
-        .next()
-        .ok_or_else(missing)?,
-    ))
+    let db = b.db(true)?;
+    let mut payload = rows(
+        &db,
+        "SELECT payload_json FROM catalog_instructors WHERE id=?",
+        vec![val(&id)],
+    )?
+    .into_iter()
+    .next()
+    .ok_or_else(missing)?;
+    if payload["fce_history_version"] == 1 {
+        payload["fce_history"] = json!(rows(
+            &db,
+            "SELECT payload_json FROM catalog_instructor_fces WHERE instructor_id=? ORDER BY term_id,course_code",
+            vec![val(&id)]
+        )?);
+    }
+    Ok(Json(payload))
 }
 pub async fn programs(
     user: Result<CurrentUser, StatusCode>,
