@@ -6,7 +6,7 @@
 {#snippet expression(item: Requirement, top = false)}
   {#if item.kind === 'course'}
     {#if links}
-      <a class="course-chip" data-sveltekit-reload href={`/?q=${encodeURIComponent(item.code)}`} title={item.grade ? `Minimum grade ${item.grade} required` : undefined}>{item.code}</a>
+      <a class="course-chip" href={`/courses/${encodeURIComponent(item.code)}`} title={item.grade ? `Minimum grade ${item.grade} required` : undefined}>{item.code}</a>
     {:else}<span class="summary-code">{item.code}</span>{/if}
   {:else if item.kind === 'text'}<span class="condition">{item.text}</span>
   {:else}

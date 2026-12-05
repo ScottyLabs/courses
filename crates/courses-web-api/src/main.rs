@@ -213,6 +213,7 @@ async fn build_app(oidc_config: OidcConfig) -> Result<Router> {
         .route("/api/terms", get(backend::terms))
         .route("/api/courses", get(backend::courses))
         .route("/api/courses/{code}", get(backend::course))
+        .route("/api/courses/{code}/fces", get(backend::course_fces))
         .route("/api/instructors", get(backend::instructors))
         .route("/api/instructors/{id}", get(backend::instructor))
         .route("/api/geneds", get(backend::geneds))

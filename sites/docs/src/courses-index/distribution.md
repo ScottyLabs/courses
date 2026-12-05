@@ -72,6 +72,8 @@ The indexer links exact normalized instructor names first. Middle-name and initi
 
 The full member database retains every source observation, including unattributed records. TA records, missing names, and invalid course numbers are reported separately rather than silently attached to a faculty member. `report.json` records identity-link counts and summary coverage under `instructor_fces`, with `instructor_fce_version: 1`. The verifier independently checks summary weights against the raw observations and confirms identical full/browser member history and no public disclosure. Existing releases remain readable, but must be rebuilt and published to gain instructor FCE history.
 
+Full course pages read original section-level observations through the authenticated `GET /api/courses/{code}/fces` endpoint. This uses the full member database's existing course/term index, preserving every available semester, instructor, section, respondent count, enrollment count, and FCE metric without enlarging browser snapshots. The page defaults to all semesters, supports instructor and season filters, and exposes every metric in both per-instructor summaries and the original record table. TA records are opt-in and labeled separately. Counts represent instructor evaluations and may include the same students evaluating different instructors. These responses use the API's private, no-store cache policy.
+
 ## Encrypted FCE source
 
 The FCE source is maintained separately from catalog releases. There is currently no FCE scraper: an operator supplies a CSV and uploads it encrypted with the catalog key. Publishing the databases does not refresh this source.

@@ -4,7 +4,7 @@ pub(super) fn fixture() -> Backend {
     std::fs::create_dir_all(&root).unwrap();
     for audience in ["public", "member"] {
         let db = Connection::open(root.join(format!("{audience}.sqlite"))).unwrap();
-        db.execute_batch("CREATE TABLE catalog_terms(id TEXT,sort_order INTEGER,payload_json TEXT); INSERT INTO catalog_terms VALUES('F26',0,'{}'); CREATE TABLE catalog_courses(term_id TEXT,code TEXT,payload_json TEXT); CREATE TABLE catalog_instructors(id TEXT,name TEXT,department TEXT,payload_json TEXT);").unwrap();
+        db.execute_batch("CREATE TABLE catalog_terms(id TEXT,sort_order INTEGER,payload_json TEXT); INSERT INTO catalog_terms VALUES('F26',0,'{}'); CREATE TABLE catalog_courses(term_id TEXT,code TEXT,payload_json TEXT); CREATE TABLE catalog_instructors(id TEXT,name TEXT,department TEXT,payload_json TEXT); CREATE TABLE catalog_geneds(id TEXT,payload_json TEXT);").unwrap();
         db.execute(
             "INSERT INTO catalog_courses VALUES('F26','15-122',?)",
             [json!({"code":"15-122","sections":[{"id":"s1"}]}).to_string()],
@@ -564,4 +564,44 @@ async fn instructor_history_is_member_only_and_directory_omits_placeholder_and_i
         StatusCode::UNAUTHORIZED
     );
     std::fs::remove_dir_all(&b.catalog).unwrap();
+}
+
+#[tokio::test]
+async fn complete_course_fces_require_membership_and_preserve_sections_and_old_terms() {
+    let b = fixture();
+    let db = Connection::open(b.catalog.join("member.sqlite")).unwrap();
+    db.execute_batch("CREATE TABLE catalog_fces(source_row INTEGER,course_code TEXT,term_id TEXT,section TEXT,instructor TEXT,payload_json TEXT);").unwrap();
+    for (index, code, term, instructor) in [
+        (1, "15-122", "F10", "Ada"),
+        (2, "15-122", "S26", "Grace"),
+        (3, "21-127", "S26", "Other"),
+    ] {
+        db.execute("INSERT INTO catalog_fces VALUES(?,?,?,'A',?,?)", rusqlite::params![index,code,term,instructor,json!({"source_row":index,"course_code":code,"term_id":term,"instructor":instructor,"section":"A","clarity":4.5}).to_string()]).unwrap();
+    }
+    drop(db);
+    assert!(
+        course_fces(
+            Err(StatusCode::UNAUTHORIZED),
+            Extension(b.clone()),
+            Path("15-122".into())
+        )
+        .await
+        .is_err()
+    );
+    let Json(result) = course_fces(user("member"), Extension(b.clone()), Path("15-122".into()))
+        .await
+        .unwrap();
+    let rows = result.as_array().unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0]["term_id"], "F10");
+    assert_eq!(rows[0]["clarity"], 4.5);
+    assert_eq!(rows[1]["instructor"], "Grace");
+    let Json(result) = course_fces(
+        user("member"),
+        Extension(b),
+        Path("15-122' OR 1=1--".into()),
+    )
+    .await
+    .unwrap();
+    assert!(result.as_array().unwrap().is_empty());
 }

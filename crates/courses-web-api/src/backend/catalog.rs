@@ -39,7 +39,13 @@ pub async fn course(
             val(q.get("term").map(String::as_str).unwrap_or("")),
         ],
     )?;
-    Ok(Json(r.into_iter().next().ok_or_else(missing)?))
+    let mut payload = r.into_iter().next().ok_or_else(missing)?;
+    payload["geneds"] = json!(rows(
+        &db,
+        "SELECT payload_json FROM catalog_geneds WHERE id IN (SELECT value FROM json_each(?, '$.gened_tags')) ORDER BY id",
+        vec![val(&payload.to_string())],
+    )?);
+    Ok(Json(payload))
 }
 pub async fn instructors(
     user: Result<CurrentUser, StatusCode>,
@@ -58,6 +64,19 @@ pub async fn instructors(
             .to_lowercase())],
     )?;
     Ok(Json(json!({"total":items.len(),"items":items})))
+}
+/// Complete section-level observations are served only from the authenticated member catalog.
+pub async fn course_fces(
+    user: Result<CurrentUser, StatusCode>,
+    Extension(b): Extension<Backend>,
+    Path(code): Path<String>,
+) -> ApiResult {
+    require(user)?;
+    Ok(Json(json!(rows(
+        &b.db(true)?,
+        "SELECT payload_json FROM catalog_fces WHERE course_code=? ORDER BY term_id,section,instructor,source_row",
+        vec![val(&code)],
+    )?)))
 }
 pub async fn instructor(
     user: Result<CurrentUser, StatusCode>,
