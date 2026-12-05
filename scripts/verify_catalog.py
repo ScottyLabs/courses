@@ -60,6 +60,15 @@ def check_geneds(db, count, expected=None):
         category = json.loads(raw)
         assert category["id"] == ident
         assert category["college"] and category["category"] and category["courses"]
+        if "navigation" in category:
+            navigation = category["navigation"]
+            assert navigation["version"] == 1
+            assert navigation["cohortKey"] and navigation["cohortLabel"]
+            assert navigation["cohortKind"] in ("entry", "catalog", "unspecified")
+            assert isinstance(navigation["programs"], list)
+            assert all(isinstance(program, str) and program for program in navigation["programs"])
+            assert navigation["requirementLabel"] and isinstance(navigation["requirementPath"], list)
+            assert len(navigation["equivalenceKey"]) == 64
         assert category["source_url"].startswith("https://")
         assert ident not in ("specific_sem", "intermittent")
         for code in category["courses"]:

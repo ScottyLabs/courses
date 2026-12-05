@@ -1,4 +1,5 @@
 import { decodeCourseDetails } from "./course-details.ts";
+import type { RequirementNavigation } from "./gened-navigation.ts";
 
 export type CourseSummary = {
   id: string;
@@ -94,6 +95,7 @@ export type FilterChoices = {
     curriculum: string;
     category: string;
     eligibilityTerm: string;
+    navigation?: RequirementNavigation;
   }[];
 };
 

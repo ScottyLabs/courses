@@ -5,21 +5,13 @@
   import { canAccessMemberData } from '$lib/session';
   import SignInNotice from './SignInNotice.svelte';
   import type { SearchFilters, FilterChoices } from '$lib/search';
-  import { termLabel } from '$lib/course-offerings';
-  import { collegeLabel, curriculumLabel, categoryLabel, compareCurricula } from '$lib/gened-labels';
+  import RequirementFilters from './RequirementFilters.svelte';
   let { filters, choices, onfilter, onreset, onhide }: {
     filters: SearchFilters; choices: FilterChoices;
     onfilter: (key: string, value: string) => void; onreset: () => void;
     onhide: () => void;
   } = $props();
-  let college = $state('');
-  let curriculum = $state('');
-  const colleges = $derived([...new Set(choices.geneds.map(({ college }) => college))].toSorted((first, second) => collegeLabel(first).localeCompare(collegeLabel(second))));
-  const selectedGened = $derived(choices.geneds.find(({ id }) => id === filters.gened));
-  const selectedCollege = $derived(selectedGened?.college || college);
-  const curricula = $derived([...new Set(choices.geneds.filter(gened => gened.college === selectedCollege).map(({ curriculum }) => curriculum))].toSorted(compareCurricula));
-  const selectedCurriculum = $derived(selectedGened?.curriculum || curriculum || (curricula.length === 1 ? curricula[0] : ''));
-  const eligibilityTerm = $derived(choices.geneds.find(gened => gened.college === selectedCollege && gened.curriculum === selectedCurriculum)?.eligibilityTerm);
+  let requirementRevision = $state(0);
 </script>
 
 <aside aria-label="Course filters">
@@ -74,24 +66,10 @@
       </select>
     </details>
     <details open>
-      <summary><DesignIcon name="gened" />GenEd<DesignIcon name="chevron-down" /></summary>
-      <select aria-label="GenEd college" disabled={choices.geneds.length === 0} value={selectedCollege} onchange={(e) => { college = e.currentTarget.value; curriculum = ''; onfilter('gened', ''); }}>
-        <option value="">Select College</option>{#each colleges as value}<option value={value}>{collegeLabel(value)}</option>{/each}
-      </select>
-      {#if choices.geneds.length === 0}<p class="filter-hint">GenEd categories are currently unavailable.</p>{/if}
-      {#if curricula.length > 1}
-      <select aria-label="GenEd degree and catalog" title={selectedCurriculum ? curriculumLabel(selectedCurriculum) : 'Select degree and entry year'} value={selectedCurriculum} onchange={(e) => { curriculum = e.currentTarget.value; onfilter('gened', ''); }}>
-        <option value="">Select Degree / Entry Year</option>{#each curricula as value}<option value={value}>{curriculumLabel(value)}</option>{/each}
-      </select>
-      {/if}
-      <select aria-label="GenEd category" title={selectedGened ? categoryLabel(selectedGened.category) : 'Select GenEd category'} disabled={!selectedCollege || !selectedCurriculum} value={filters.gened} onchange={(e) => onfilter('gened', e.currentTarget.value)}>
-        <option value="">Select GenEd Category</option>
-        {#each choices.geneds.filter(gened => gened.college === selectedCollege && gened.curriculum === selectedCurriculum) as gened}<option value={gened.id}>{categoryLabel(gened.category)}</option>{/each}
-      </select>
-      {#if eligibilityTerm}<p class="filter-hint">Approved-course lists for {termLabel(eligibilityTerm)}.</p>{/if}
-      {#if selectedCollege}<p class="filter-hint">Approval can depend on your major, section, and term. Check your degree requirements in Stellic.</p>{/if}
+      <summary><DesignIcon name="gened" />Degree requirements<DesignIcon name="chevron-down" /></summary>
+      <RequirementFilters choices={choices.geneds} selectedId={filters.gened} onselect={id => onfilter('gened', id)} resetRevision={requirementRevision} />
     </details>
-    <button class="reset" onclick={() => { college = ''; curriculum = ''; onreset(); }}>Reset</button>
+    <button class="reset" onclick={() => { requirementRevision++; onreset(); }}>Reset</button>
   </div>
   <section class="fce"><h2>Aggregate FCEs</h2>
     {#if !$canAccessMemberData}<SignInNotice message="view and aggregate FCE ratings and workload" />{/if}

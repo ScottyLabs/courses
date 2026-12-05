@@ -1,5 +1,6 @@
 import { decodeSearchPage, searchRequest } from "./search.ts";
 import type { FilterChoices, SearchOptions } from "./search.ts";
+import { decodeRequirementNavigation } from "./gened-navigation.ts";
 
 type Query = (sql: string, bind: (string | number)[]) => Promise<unknown[]>;
 function decodeChoices(rows: unknown[]): FilterChoices["departments"] {
@@ -28,22 +29,26 @@ function decodeGeneds(rows: unknown[]): FilterChoices["geneds"] {
   return decodeChoices(rows).map((choice, index) => {
     const row = rows[index];
     const parts = choice.name.split(":");
-    return {
-      id: choice.id,
-      name: choice.name,
-      college: field(row, "college")
-        ? field(row, "college")
-        : parts.length > 1
-          ? parts[0].trim()
-          : "Other",
-      curriculum: field(row, "curriculum") || "Approved courses",
-      category: field(row, "category")
-        ? field(row, "category")
-        : parts.length > 1
-          ? parts.slice(1).join(":").trim()
-          : choice.name,
-      eligibilityTerm: field(row, "eligibility_term"),
-    };
+    const navigation = decodeRequirementNavigation(JSON.parse(field(row, "navigation") || "null"));
+    return Object.assign(
+      {
+        id: choice.id,
+        name: choice.name,
+        college: field(row, "college")
+          ? field(row, "college")
+          : parts.length > 1
+            ? parts[0].trim()
+            : "Other",
+        curriculum: field(row, "curriculum") || "Approved courses",
+        category: field(row, "category")
+          ? field(row, "category")
+          : parts.length > 1
+            ? parts.slice(1).join(":").trim()
+            : choice.name,
+        eligibilityTerm: field(row, "eligibility_term"),
+      },
+      navigation ? { navigation } : {},
+    );
   });
 }
 async function readFilters(query: Query, signal?: AbortSignal): Promise<FilterChoices> {
@@ -66,7 +71,8 @@ async function readFilters(query: Query, signal?: AbortSignal): Promise<FilterCh
         json_extract(payload_json, '$.college') AS college,
         json_extract(payload_json, '$.curriculum') AS curriculum,
         json_extract(payload_json, '$.category') AS category,
-        json_extract(payload_json, '$.eligibility_term') AS eligibility_term
+        json_extract(payload_json, '$.eligibility_term') AS eligibility_term,
+        json_extract(payload_json, '$.navigation') AS navigation
        FROM catalog_geneds WHERE id NOT IN ('specific_sem','intermittent') ORDER BY name COLLATE NOCASE`,
       [],
     ),

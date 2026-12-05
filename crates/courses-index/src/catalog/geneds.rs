@@ -2,6 +2,7 @@
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Deserialize)]
@@ -80,11 +81,27 @@ fn apply_source(courses: &mut [Value], raw: &str) -> Result<Vec<Value>> {
         } else {
             format!("{} - {}", category.curriculum, category.category)
         };
+        let mut navigation =
+            super::gened_navigation::navigation(&category.curriculum, &category.category);
+        navigation["equivalenceKey"] = json!(format!(
+            "{:x}",
+            Sha256::digest(serde_json::to_vec(&json!([
+                category.college,
+                category.curriculum,
+                category.category,
+                navigation["requirementPath"],
+                category.program_id,
+                category.audit_id,
+                source.eligibility_term,
+                approved
+            ]))?)
+        ));
         categories.push(json!({
             "id": category.id,
             "name": format!("{}: {label}", category.college),
             "college": category.college, "category": category.category,
             "curriculum": category.curriculum, "eligibility_term": source.eligibility_term,
+            "navigation": navigation,
             "program_id": category.program_id, "audit_id": category.audit_id,
             "courses": matched, "source_url": source.source_url,
             "retrieved_at": source.retrieved_at, "source_sha256": source.source_sha256,
@@ -104,6 +121,27 @@ fn apply_source(courses: &mut [Value], raw: &str) -> Result<Vec<Value>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn navigation_equivalence_preserves_ids_and_distinct_course_sets() {
+        let mut courses = vec![json!({"code":"76-101"}), json!({"code":"76-102"})];
+        let category = |id: &str, approved: Value| json!({"id":id,"college":"SCS","curriculum":"EY2023+ SCS - General Education","category":"Writing","courses":approved});
+        let source = json!({"source_url":"https://example.test","retrieved_at":"now","source_sha256":"test","eligibility_term":"S27","categories":[
+            category("one",json!(["76-101"])), category("duplicate",json!(["76-101"])), category("different",json!(["76-102"]))
+        ]});
+        let categories = apply_source(&mut courses, &source.to_string()).unwrap();
+        assert_eq!(categories.len(), 3);
+        assert_eq!(
+            categories[0]["navigation"]["equivalenceKey"],
+            categories[1]["navigation"]["equivalenceKey"]
+        );
+        assert_ne!(
+            categories[0]["navigation"]["equivalenceKey"],
+            categories[2]["navigation"]["equivalenceKey"]
+        );
+        assert_eq!(courses[0]["gened_tags"], json!(["duplicate", "one"]));
+        assert_eq!(categories[0]["category"], "Writing");
+    }
 
     #[test]
     fn bundled_curricula_expand_shared_course_sets_without_inventing_unknown_courses() {

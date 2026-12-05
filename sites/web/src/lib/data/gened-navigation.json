@@ -1,0 +1,824 @@
+{
+  "version": 1,
+  "curricula": {
+    "BCSA General Education Requirements (2017)": {
+      "programs": ["Computer Science and Arts"],
+      "cohortKey": "catalog:2017",
+      "cohortLabel": "2017 catalog",
+      "cohortStart": 2017,
+      "cohortKind": "catalog"
+    },
+    "BCSA General Education Requirements (2018)": {
+      "programs": ["Computer Science and Arts"],
+      "cohortKey": "catalog:2018",
+      "cohortLabel": "2018 catalog",
+      "cohortStart": 2018,
+      "cohortKind": "catalog"
+    },
+    "BHA General Education Requirements (2017)": {
+      "programs": ["Humanities and Arts"],
+      "cohortKey": "catalog:2017",
+      "cohortLabel": "2017 catalog",
+      "cohortStart": 2017,
+      "cohortKind": "catalog"
+    },
+    "BHA General Education Requirements (2018)": {
+      "programs": ["Humanities and Arts"],
+      "cohortKey": "catalog:2018",
+      "cohortLabel": "2018 catalog",
+      "cohortStart": 2018,
+      "cohortKind": "catalog"
+    },
+    "BHA General Education Requirements (2019)": {
+      "programs": ["Humanities and Arts"],
+      "cohortKey": "catalog:2019",
+      "cohortLabel": "2019 catalog",
+      "cohortStart": 2019,
+      "cohortKind": "catalog"
+    },
+    "BSA General Education Requirements (2017)": {
+      "programs": ["Science and Arts"],
+      "cohortKey": "catalog:2017",
+      "cohortLabel": "2017 catalog",
+      "cohortStart": 2017,
+      "cohortKind": "catalog"
+    },
+    "CIT General Education Checks": {
+      "programs": ["Progress checks"],
+      "cohortKey": "unspecified:CIT General Education Checks",
+      "cohortLabel": "General progress checks",
+      "cohortStart": 0,
+      "cohortKind": "unspecified"
+    },
+    "CIT General Education Requirements (2012)": {
+      "programs": [],
+      "cohortKey": "catalog:2012",
+      "cohortLabel": "2012 catalog",
+      "cohortStart": 2012,
+      "cohortKind": "catalog"
+    },
+    "CIT Junior General Education Check": {
+      "programs": ["Progress checks"],
+      "cohortKey": "unspecified:CIT Junior General Education Check",
+      "cohortLabel": "Junior-year checks",
+      "cohortStart": 0,
+      "cohortKind": "unspecified"
+    },
+    "CIT Sophmore General Education Check": {
+      "programs": ["Progress checks"],
+      "cohortKey": "unspecified:CIT Sophmore General Education Check",
+      "cohortLabel": "Sophomore-year checks",
+      "cohortStart": 0,
+      "cohortKind": "unspecified"
+    },
+    "Carnegie Institute of Technology - General Education - EY2021+": {
+      "programs": [],
+      "cohortKey": "entry:2021::+",
+      "cohortLabel": "Entered 2021 or later",
+      "cohortStart": 2021,
+      "cohortKind": "entry"
+    },
+    "DC General Education Requirements (2004)": {
+      "programs": [],
+      "cohortKey": "catalog:2004",
+      "cohortLabel": "2004 catalog",
+      "cohortStart": 2004,
+      "cohortKind": "catalog"
+    },
+    "Dietrich College - General Education - EY2021-2023": {
+      "programs": [],
+      "cohortKey": "entry:2021:2023:",
+      "cohortLabel": "Entered 2021-2023",
+      "cohortStart": 2021,
+      "cohortKind": "entry"
+    },
+    "Dietrich College - General Education - EY2024+": {
+      "programs": [],
+      "cohortKey": "entry:2024::+",
+      "cohortLabel": "Entered 2024 or later",
+      "cohortStart": 2024,
+      "cohortKind": "entry"
+    },
+    "EY2001 Pittsburgh - CIT General Education Requirements": {
+      "programs": [],
+      "cohortKey": "entry:2001::",
+      "cohortLabel": "Entered 2001",
+      "cohortStart": 2001,
+      "cohortKind": "entry"
+    },
+    "EY2015 Architecture -General Education Courses": {
+      "programs": ["Architecture"],
+      "cohortKey": "entry:2015::",
+      "cohortLabel": "Entered 2015",
+      "cohortStart": 2015,
+      "cohortKind": "entry"
+    },
+    "EY2016 Architecture - General Education Courses": {
+      "programs": ["Architecture"],
+      "cohortKey": "entry:2016::",
+      "cohortLabel": "Entered 2016",
+      "cohortStart": 2016,
+      "cohortKind": "entry"
+    },
+    "EY2017 Architecture (BA) - General Education Courses": {
+      "programs": ["Architecture (BA)"],
+      "cohortKey": "entry:2017::",
+      "cohortLabel": "Entered 2017",
+      "cohortStart": 2017,
+      "cohortKind": "entry"
+    },
+    "EY2017 Pittsburgh- CIT General Education Requirements": {
+      "programs": [],
+      "cohortKey": "entry:2017::",
+      "cohortLabel": "Entered 2017",
+      "cohortStart": 2017,
+      "cohortKind": "entry"
+    },
+    "EY2018  Pittsburgh - DC General Education Requirements": {
+      "programs": [],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 -  SCS General Education - Writing Requirement": {
+      "programs": [],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 - Qatar Biological Sciences - General Education": {
+      "programs": ["Biological Sciences"],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 - SCS General Education - Cognition, Choice and Behavior Requirement (CS and CB)": {
+      "programs": ["Computational Biology", "Computer Science"],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 - SCS General Education - Cognitive Studies Requirement (AI)": {
+      "programs": ["Artificial Intelligence"],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 - SCS General Education - Cultural Analysis Requirement": {
+      "programs": [],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 - SCS General Education - Economic, Political, and Social Institutions Requirement": {
+      "programs": [],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 - SCS General Education - Humanities/Arts Electives Requirement": {
+      "programs": [],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 - SCS General Education - Science and Engineering Requirement (CS and AI)": {
+      "programs": ["Artificial Intelligence", "Computer Science"],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 - SCS General Education Requirements (AI)": {
+      "programs": ["Artificial Intelligence"],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 - SCS General Education Requirements (CB)": {
+      "programs": ["Computational Biology"],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 - SCS General Education Requirements (CS)": {
+      "programs": ["Computer Science"],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 - SCS General Education Science and Engineering Requirement (CB)": {
+      "programs": ["Computational Biology"],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 Architecture - General Education Courses": {
+      "programs": ["Architecture"],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 BCA - General Education Requirements": {
+      "programs": ["Computer Science and Arts"],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 BHA - General Education Requirements": {
+      "programs": ["Humanities and Arts"],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 BSA - General Education Requirements": {
+      "programs": ["Science and Arts"],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 Pittsburgh - CIT General Education Requirements": {
+      "programs": [],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2018 Pittsburgh - SHS General Education Requirements": {
+      "programs": [],
+      "cohortKey": "entry:2018::",
+      "cohortLabel": "Entered 2018",
+      "cohortStart": 2018,
+      "cohortKind": "entry"
+    },
+    "EY2019 - SCS General Education - Cognition, Choice and Behavior Requirement (CS and CB)": {
+      "programs": ["Computational Biology", "Computer Science"],
+      "cohortKey": "entry:2019::",
+      "cohortLabel": "Entered 2019",
+      "cohortStart": 2019,
+      "cohortKind": "entry"
+    },
+    "EY2019 - SCS General Education - Cognitive Studies Requirement (AI)": {
+      "programs": ["Artificial Intelligence"],
+      "cohortKey": "entry:2019::",
+      "cohortLabel": "Entered 2019",
+      "cohortStart": 2019,
+      "cohortKind": "entry"
+    },
+    "EY2019 - SCS General Education - Cultural Analysis Requirement": {
+      "programs": [],
+      "cohortKey": "entry:2019::",
+      "cohortLabel": "Entered 2019",
+      "cohortStart": 2019,
+      "cohortKind": "entry"
+    },
+    "EY2019 - SCS General Education - Economic, Political, and Social Institutions Requirement": {
+      "programs": [],
+      "cohortKey": "entry:2019::",
+      "cohortLabel": "Entered 2019",
+      "cohortStart": 2019,
+      "cohortKind": "entry"
+    },
+    "EY2019 - SCS General Education Requirements (AI)": {
+      "programs": ["Artificial Intelligence"],
+      "cohortKey": "entry:2019::",
+      "cohortLabel": "Entered 2019",
+      "cohortStart": 2019,
+      "cohortKind": "entry"
+    },
+    "EY2019 - SCS General Education Requirements (CB)": {
+      "programs": ["Computational Biology"],
+      "cohortKey": "entry:2019::",
+      "cohortLabel": "Entered 2019",
+      "cohortStart": 2019,
+      "cohortKind": "entry"
+    },
+    "EY2019 - SCS General Education Requirements (CS)": {
+      "programs": ["Computer Science"],
+      "cohortKey": "entry:2019::",
+      "cohortLabel": "Entered 2019",
+      "cohortStart": 2019,
+      "cohortKind": "entry"
+    },
+    "EY2019 BCA - General Education Requirements": {
+      "programs": ["Computer Science and Arts"],
+      "cohortKey": "entry:2019::",
+      "cohortLabel": "Entered 2019",
+      "cohortStart": 2019,
+      "cohortKind": "entry"
+    },
+    "EY2019 BHA - General Education Requirements": {
+      "programs": ["Humanities and Arts"],
+      "cohortKey": "entry:2019::",
+      "cohortLabel": "Entered 2019",
+      "cohortStart": 2019,
+      "cohortKind": "entry"
+    },
+    "EY2019 BSA - General Education Requirements": {
+      "programs": ["Science and Arts"],
+      "cohortKey": "entry:2019::",
+      "cohortLabel": "Entered 2019",
+      "cohortStart": 2019,
+      "cohortKind": "entry"
+    },
+    "EY2019 Design - General Education Requirements": {
+      "programs": ["Design"],
+      "cohortKey": "entry:2019::",
+      "cohortLabel": "Entered 2019",
+      "cohortStart": 2019,
+      "cohortKind": "entry"
+    },
+    "EY2019 Drama - General Education Requirements": {
+      "programs": ["Drama"],
+      "cohortKey": "entry:2019::",
+      "cohortLabel": "Entered 2019",
+      "cohortStart": 2019,
+      "cohortKind": "entry"
+    },
+    "EY2019 Pittsburgh - DC General Education Requirements": {
+      "programs": [],
+      "cohortKey": "entry:2019::",
+      "cohortLabel": "Entered 2019",
+      "cohortStart": 2019,
+      "cohortKind": "entry"
+    },
+    "EY2019-  SCS - General Education - Humanities/Arts Electives Requirement (AI)": {
+      "programs": ["Artificial Intelligence"],
+      "cohortKey": "entry:2019::",
+      "cohortLabel": "Entered 2019",
+      "cohortStart": 2019,
+      "cohortKind": "entry"
+    },
+    "EY2020 BCA - General Education Requirements": {
+      "programs": ["Computer Science and Arts"],
+      "cohortKey": "entry:2020::",
+      "cohortLabel": "Entered 2020",
+      "cohortStart": 2020,
+      "cohortKind": "entry"
+    },
+    "EY2020 BHA - General Education Requirements": {
+      "programs": ["Humanities and Arts"],
+      "cohortKey": "entry:2020::",
+      "cohortLabel": "Entered 2020",
+      "cohortStart": 2020,
+      "cohortKind": "entry"
+    },
+    "EY2020 BSA - General Education Requirements": {
+      "programs": ["Science and Arts"],
+      "cohortKey": "entry:2020::",
+      "cohortLabel": "Entered 2020",
+      "cohortStart": 2020,
+      "cohortKind": "entry"
+    },
+    "EY2020 Dietrich College - General Education": {
+      "programs": [],
+      "cohortKey": "entry:2020::",
+      "cohortLabel": "Entered 2020",
+      "cohortStart": 2020,
+      "cohortKind": "entry"
+    },
+    "EY2020 Pittsburgh - DC General Education Requirements": {
+      "programs": [],
+      "cohortKey": "entry:2020::",
+      "cohortLabel": "Entered 2020",
+      "cohortStart": 2020,
+      "cohortKind": "entry"
+    },
+    "EY2020 SCS - General Education": {
+      "programs": [],
+      "cohortKey": "entry:2020::",
+      "cohortLabel": "Entered 2020",
+      "cohortStart": 2020,
+      "cohortKind": "entry"
+    },
+    "EY2021 - Qatar Biological Sciences - General Education": {
+      "programs": ["Biological Sciences"],
+      "cohortKey": "entry:2021::",
+      "cohortLabel": "Entered 2021",
+      "cohortStart": 2021,
+      "cohortKind": "entry"
+    },
+    "EY2021 BCA - General Education Requirements": {
+      "programs": ["Computer Science and Arts"],
+      "cohortKey": "entry:2021::",
+      "cohortLabel": "Entered 2021",
+      "cohortStart": 2021,
+      "cohortKind": "entry"
+    },
+    "EY2021 BESA - General Education Requirements": {
+      "programs": ["Engineering Studies and Arts"],
+      "cohortKey": "entry:2021::",
+      "cohortLabel": "Entered 2021",
+      "cohortStart": 2021,
+      "cohortKind": "entry"
+    },
+    "EY2021 BHA - General Education Requirements": {
+      "programs": ["Humanities and Arts"],
+      "cohortKey": "entry:2021::",
+      "cohortLabel": "Entered 2021",
+      "cohortStart": 2021,
+      "cohortKind": "entry"
+    },
+    "EY2021 BSA - General Education Requirements": {
+      "programs": ["Science and Arts"],
+      "cohortKey": "entry:2021::",
+      "cohortLabel": "Entered 2021",
+      "cohortStart": 2021,
+      "cohortKind": "entry"
+    },
+    "EY2021 Qatar Business Administration - University Core Requirements": {
+      "programs": ["Business Administration"],
+      "cohortKey": "entry:2021::",
+      "cohortLabel": "Entered 2021",
+      "cohortStart": 2021,
+      "cohortKind": "entry"
+    },
+    "EY2021 SCS - General Education": {
+      "programs": [],
+      "cohortKey": "entry:2021::",
+      "cohortLabel": "Entered 2021",
+      "cohortStart": 2021,
+      "cohortKind": "entry"
+    },
+    "EY2022 BCA - General Education Requirements": {
+      "programs": ["Computer Science and Arts"],
+      "cohortKey": "entry:2022::",
+      "cohortLabel": "Entered 2022",
+      "cohortStart": 2022,
+      "cohortKind": "entry"
+    },
+    "EY2022 BESA - General Education Requirements": {
+      "programs": ["Engineering Studies and Arts"],
+      "cohortKey": "entry:2022::",
+      "cohortLabel": "Entered 2022",
+      "cohortStart": 2022,
+      "cohortKind": "entry"
+    },
+    "EY2022 BHA - General Education Requirements": {
+      "programs": ["Humanities and Arts"],
+      "cohortKey": "entry:2022::",
+      "cohortLabel": "Entered 2022",
+      "cohortStart": 2022,
+      "cohortKind": "entry"
+    },
+    "EY2022 BSA - General Education Requirements": {
+      "programs": ["Science and Arts"],
+      "cohortKey": "entry:2022::",
+      "cohortLabel": "Entered 2022",
+      "cohortStart": 2022,
+      "cohortKind": "entry"
+    },
+    "EY2022 SCS - General Education": {
+      "programs": [],
+      "cohortKey": "entry:2022::",
+      "cohortLabel": "Entered 2022",
+      "cohortStart": 2022,
+      "cohortKind": "entry"
+    },
+    "EY2022+ Qatar Biological Sciences - General Education": {
+      "programs": ["Biological Sciences"],
+      "cohortKey": "entry:2022::+",
+      "cohortLabel": "Entered 2022 or later",
+      "cohortStart": 2022,
+      "cohortKind": "entry"
+    },
+    "EY2023 BCA - General Education Requirements": {
+      "programs": ["Computer Science and Arts"],
+      "cohortKey": "entry:2023::",
+      "cohortLabel": "Entered 2023",
+      "cohortStart": 2023,
+      "cohortKind": "entry"
+    },
+    "EY2023 BESA - General Education Requirements": {
+      "programs": ["Engineering Studies and Arts"],
+      "cohortKey": "entry:2023::",
+      "cohortLabel": "Entered 2023",
+      "cohortStart": 2023,
+      "cohortKind": "entry"
+    },
+    "EY2023 BHA - General Education Requirements": {
+      "programs": ["Humanities and Arts"],
+      "cohortKey": "entry:2023::",
+      "cohortLabel": "Entered 2023",
+      "cohortStart": 2023,
+      "cohortKind": "entry"
+    },
+    "EY2023 BSA - General Education Requirements": {
+      "programs": ["Science and Arts"],
+      "cohortKey": "entry:2023::",
+      "cohortLabel": "Entered 2023",
+      "cohortStart": 2023,
+      "cohortKind": "entry"
+    },
+    "EY2023+ SCS - General Education": {
+      "programs": [],
+      "cohortKey": "entry:2023::+",
+      "cohortLabel": "Entered 2023 or later",
+      "cohortStart": 2023,
+      "cohortKind": "entry"
+    },
+    "EY2024 BCA - General Education Requirements": {
+      "programs": ["Computer Science and Arts"],
+      "cohortKey": "entry:2024::",
+      "cohortLabel": "Entered 2024",
+      "cohortStart": 2024,
+      "cohortKind": "entry"
+    },
+    "EY2024 BESA - General Education Requirements": {
+      "programs": ["Engineering Studies and Arts"],
+      "cohortKey": "entry:2024::",
+      "cohortLabel": "Entered 2024",
+      "cohortStart": 2024,
+      "cohortKind": "entry"
+    },
+    "EY2024 BHA - General Education Requirements": {
+      "programs": ["Humanities and Arts"],
+      "cohortKey": "entry:2024::",
+      "cohortLabel": "Entered 2024",
+      "cohortStart": 2024,
+      "cohortKind": "entry"
+    },
+    "EY2024 BSA - General Education Requirements": {
+      "programs": ["Science and Arts"],
+      "cohortKey": "entry:2024::",
+      "cohortLabel": "Entered 2024",
+      "cohortStart": 2024,
+      "cohortKind": "entry"
+    },
+    "EY2025 BCA - General Education Requirements": {
+      "programs": ["Computer Science and Arts"],
+      "cohortKey": "entry:2025::",
+      "cohortLabel": "Entered 2025",
+      "cohortStart": 2025,
+      "cohortKind": "entry"
+    },
+    "EY2025 BESA - General Education Requirements": {
+      "programs": ["Engineering Studies and Arts"],
+      "cohortKey": "entry:2025::",
+      "cohortLabel": "Entered 2025",
+      "cohortStart": 2025,
+      "cohortKind": "entry"
+    },
+    "EY2025 BHA - General Education Requirements": {
+      "programs": ["Humanities and Arts"],
+      "cohortKey": "entry:2025::",
+      "cohortLabel": "Entered 2025",
+      "cohortStart": 2025,
+      "cohortKind": "entry"
+    },
+    "EY2025 BSA - General Education Requirements": {
+      "programs": ["Science and Arts"],
+      "cohortKey": "entry:2025::",
+      "cohortLabel": "Entered 2025",
+      "cohortStart": 2025,
+      "cohortKind": "entry"
+    },
+    "EY2026 BCA - General Education Requirements": {
+      "programs": ["Computer Science and Arts"],
+      "cohortKey": "entry:2026::",
+      "cohortLabel": "Entered 2026",
+      "cohortStart": 2026,
+      "cohortKind": "entry"
+    },
+    "EY2026 BESA - General Education Requirements": {
+      "programs": ["Engineering Studies and Arts"],
+      "cohortKey": "entry:2026::",
+      "cohortLabel": "Entered 2026",
+      "cohortStart": 2026,
+      "cohortKind": "entry"
+    },
+    "EY2026 BHA - General Education Requirements": {
+      "programs": ["Humanities and Arts"],
+      "cohortKey": "entry:2026::",
+      "cohortLabel": "Entered 2026",
+      "cohortStart": 2026,
+      "cohortKind": "entry"
+    },
+    "EY2026 BSA - General Education Requirements": {
+      "programs": ["Science and Arts"],
+      "cohortKey": "entry:2026::",
+      "cohortLabel": "Entered 2026",
+      "cohortStart": 2026,
+      "cohortKind": "entry"
+    },
+    "MCS General Education Requirement - BSC (2015)": {
+      "programs": ["Biological Sciences"],
+      "cohortKey": "catalog:2015",
+      "cohortLabel": "2015 catalog",
+      "cohortStart": 2015,
+      "cohortKind": "catalog"
+    },
+    "MCS General Education Requirement - BSC (2017)": {
+      "programs": ["Biological Sciences"],
+      "cohortKey": "catalog:2017",
+      "cohortLabel": "2017 catalog",
+      "cohortStart": 2017,
+      "cohortKind": "catalog"
+    },
+    "MCS General Education Requirement - BSC (2020)": {
+      "programs": ["Biological Sciences"],
+      "cohortKey": "catalog:2020",
+      "cohortLabel": "2020 catalog",
+      "cohortStart": 2020,
+      "cohortKind": "catalog"
+    },
+    "MCS General Education Requirement - CMY (2015)": {
+      "programs": ["Chemistry"],
+      "cohortKey": "catalog:2015",
+      "cohortLabel": "2015 catalog",
+      "cohortStart": 2015,
+      "cohortKind": "catalog"
+    },
+    "MCS General Education Requirement - CMY (2017)": {
+      "programs": ["Chemistry"],
+      "cohortKey": "catalog:2017",
+      "cohortLabel": "2017 catalog",
+      "cohortStart": 2017,
+      "cohortKind": "catalog"
+    },
+    "MCS General Education Requirement - CMY (2020)": {
+      "programs": ["Chemistry"],
+      "cohortKey": "catalog:2020",
+      "cohortLabel": "2020 catalog",
+      "cohortStart": 2020,
+      "cohortKind": "catalog"
+    },
+    "MCS General Education Requirement - MSC (2015)": {
+      "programs": ["Mathematical Sciences"],
+      "cohortKey": "catalog:2015",
+      "cohortLabel": "2015 catalog",
+      "cohortStart": 2015,
+      "cohortKind": "catalog"
+    },
+    "MCS General Education Requirement - MSC (2017)": {
+      "programs": ["Mathematical Sciences"],
+      "cohortKey": "catalog:2017",
+      "cohortLabel": "2017 catalog",
+      "cohortStart": 2017,
+      "cohortKind": "catalog"
+    },
+    "MCS General Education Requirement - PHY (2015)": {
+      "programs": ["Physics"],
+      "cohortKey": "catalog:2015",
+      "cohortLabel": "2015 catalog",
+      "cohortStart": 2015,
+      "cohortKind": "catalog"
+    },
+    "MCS General Education Requirement - PHY (2020)": {
+      "programs": ["Physics"],
+      "cohortKey": "catalog:2020",
+      "cohortLabel": "2020 catalog",
+      "cohortStart": 2020,
+      "cohortKind": "catalog"
+    },
+    "MCS General Education Requirements (2001)": {
+      "programs": [],
+      "cohortKey": "catalog:2001",
+      "cohortLabel": "2001 catalog",
+      "cohortStart": 2001,
+      "cohortKind": "catalog"
+    },
+    "MCS General Education Requirements (2008)": {
+      "programs": [],
+      "cohortKey": "catalog:2008",
+      "cohortLabel": "2008 catalog",
+      "cohortStart": 2008,
+      "cohortKind": "catalog"
+    },
+    "MCS General Education Requirements (2010)": {
+      "programs": [],
+      "cohortKey": "catalog:2010",
+      "cohortLabel": "2010 catalog",
+      "cohortStart": 2010,
+      "cohortKind": "catalog"
+    },
+    "MCS General Education Requirements (2016)": {
+      "programs": [],
+      "cohortKey": "catalog:2016",
+      "cohortLabel": "2016 catalog",
+      "cohortStart": 2016,
+      "cohortKind": "catalog"
+    },
+    "MCS General Education Requirements (2017)": {
+      "programs": [],
+      "cohortKey": "catalog:2017",
+      "cohortLabel": "2017 catalog",
+      "cohortStart": 2017,
+      "cohortKind": "catalog"
+    },
+    "MCS General Education Requirements (2020)": {
+      "programs": [],
+      "cohortKey": "catalog:2020",
+      "cohortLabel": "2020 catalog",
+      "cohortStart": 2020,
+      "cohortKind": "catalog"
+    },
+    "Mellon College of Science - General Education - EY2021+": {
+      "programs": [],
+      "cohortKey": "entry:2021::+",
+      "cohortLabel": "Entered 2021 or later",
+      "cohortStart": 2021,
+      "cohortKind": "entry"
+    },
+    "Qatar Business Administration - University Core Requirements - EY2022+": {
+      "programs": ["Business Administration"],
+      "cohortKey": "entry:2022::+",
+      "cohortLabel": "Entered 2022 or later",
+      "cohortStart": 2022,
+      "cohortKind": "entry"
+    },
+    "Qatar CS - General Education": {
+      "programs": ["Computer Science"],
+      "cohortKey": "unspecified:Qatar CS - General Education",
+      "cohortLabel": "Year not specified",
+      "cohortStart": 0,
+      "cohortKind": "unspecified"
+    },
+    "Qatar Information Systems - General Education - 2024+": {
+      "programs": ["Information Systems"],
+      "cohortKey": "catalog:2024+",
+      "cohortLabel": "2024 or later catalog",
+      "cohortStart": 2024,
+      "cohortKind": "catalog"
+    },
+    "Qatar Information Systems - General Education - EY2021-2023": {
+      "programs": ["Information Systems"],
+      "cohortKey": "entry:2021:2023:",
+      "cohortLabel": "Entered 2021-2023",
+      "cohortStart": 2021,
+      "cohortKind": "entry"
+    },
+    "SCS General Education Requirements (2017)": {
+      "programs": [],
+      "cohortKey": "catalog:2017",
+      "cohortLabel": "2017 catalog",
+      "cohortStart": 2017,
+      "cohortKind": "catalog"
+    },
+    "SHS General Education Requirements (2008)": {
+      "programs": [],
+      "cohortKey": "catalog:2008",
+      "cohortLabel": "2008 catalog",
+      "cohortStart": 2008,
+      "cohortKind": "catalog"
+    },
+    "Tepper - Liberal Arts & Sciences Breadth Requirements - EY2017 - 2020": {
+      "programs": [],
+      "cohortKey": "entry:2017:2020:",
+      "cohortLabel": "Entered 2017-2020",
+      "cohortStart": 2017,
+      "cohortKind": "entry"
+    },
+    "Tepper - University Core Requirements (for economics programs) - EY 2019 - 2020": {
+      "programs": ["Economics"],
+      "cohortKey": "entry:2019:2020:",
+      "cohortLabel": "Entered 2019-2020",
+      "cohortStart": 2019,
+      "cohortKind": "entry"
+    },
+    "Tepper - University Core Requirements - EY2020+": {
+      "programs": [],
+      "cohortKey": "entry:2020::+",
+      "cohortLabel": "Entered 2020 or later",
+      "cohortStart": 2020,
+      "cohortKind": "entry"
+    }
+  },
+  "cleanupPatterns": [
+    "^Category\\s+\\d+[A-Z]?:\\s*",
+    "\\bEY\\s*20\\d{2}(?:\\s*-\\s*(?:EY)?\\s*20\\d{2})?\\+?",
+    "\\b(?:SCS|MCS|CIT|DC|Dietrich College|Mellon College of Science|Carnegie Institute of Technology|Qatar|Pittsburgh)\\b",
+    "\\bgeneral education(?: requirements?| courses)?\\b",
+    "\\s+Requirement\\b"
+  ],
+  "aliases": {
+    "Cog., Choice, Behavior": "Cognition, choice & behavior",
+    "Creative Prod. & Reflect": "Creative production & reflection",
+    "Political & Social Inst.": "Political & social institutions",
+    "2 Writing Minis": "Writing mini courses (2)",
+    "Sophmore": "Sophomore"
+  },
+  "programCodes": {
+    "CS": "Computer Science",
+    "CB": "Computational Biology",
+    "AI": "Artificial Intelligence",
+    "HCI": "Human-Computer Interaction",
+    "ROB": "Robotics"
+  }
+}

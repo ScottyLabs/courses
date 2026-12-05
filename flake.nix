@@ -36,6 +36,7 @@
             "secretspec.toml"
             "crates/courses-index/catalog"
             "sites/web/src/lib/sql"
+            "sites/web/src/lib/data"
             "sites/web/tests/fixtures"
           ];
           web = helpers.buildDenoTask {

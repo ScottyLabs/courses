@@ -1,4 +1,5 @@
 import type { FilterChoices } from "./search.ts";
+import { requirementNavigation } from "./gened-navigation.ts";
 
 // CMU degree/department names: https://www.cmu.edu/hub/legend2.html
 const colleges: Record<string, string> = {
@@ -74,4 +75,8 @@ export function compareCurricula(first: string, second: string): number {
 }
 export function genedLabel(choice: FilterChoices["geneds"][number]): string {
   return `${collegeLabel(choice.college)}: ${curriculumLabel(choice.curriculum)} / ${categoryLabel(choice.category)}`;
+}
+
+export function genedChipLabel(choice: FilterChoices["geneds"][number]): string {
+  return `${choice.college}: ${requirementNavigation(choice).requirementLabel}`;
 }

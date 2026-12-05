@@ -2,7 +2,7 @@
   import { onMount, untrack } from 'svelte';
   import { replaceState } from '$app/navigation';
   import { emptyFilters, readSearchUrl, writeSearchUrl } from '$lib/search';
-  import { genedLabel } from '$lib/gened-labels';
+  import { genedChipLabel } from '$lib/gened-labels';
   import type { CourseSummary, FilterChoices, SearchFilters, SearchSort } from '$lib/search';
   import { searchCourses, listSearchFilters } from '$lib/catalog-sqlite';
   import { loadSaved, setSaved } from '$lib/saved-courses';
@@ -121,7 +121,7 @@
     { key: 'fce', label: $canAccessMemberData && (filters.minFce || filters.maxFce) ? `FCE ${filters.minFce || 0}-${filters.maxFce || 5}` : '' },
     { key: 'offeredIn', label: filters.offeredIn },
     { key: 'level', label: filters.level ? `${filters.level} Level` : '' },
-    { key: 'gened', label: selectedGened ? genedLabel(selectedGened) : filters.gened }
+    { key: 'gened', label: selectedGened ? genedChipLabel(selectedGened) : filters.gened ? 'Degree requirement' : '' }
   ].filter(chip => chip.label));
 
   function update(key: string, value: string) {

@@ -14,6 +14,7 @@ use walkdir::WalkDir;
 
 mod departments;
 mod fce;
+mod gened_navigation;
 mod geneds;
 mod instructors;
 mod normalize;
