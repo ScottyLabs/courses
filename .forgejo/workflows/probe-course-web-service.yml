@@ -1,0 +1,26 @@
+name: Probe Course Web Service
+# A one-off check, kept to its own branch: can the CI runner reach CMU's Course Web Service, and does the
+# scottylabs-svc account get in? The run's log is the result. Nothing is published or changed.
+on:
+  push:
+    branches: [probe/course-web-service]
+  workflow_dispatch:
+
+jobs:
+  probe:
+    name: Reachability and sign-in
+    runs-on: native
+    enable-openid-connect: true
+    env:
+      SECRETSPEC_PROFILE: ci
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v7
+
+      - name: Reachability, without credentials
+        run: sh scripts/probe_course_web_service.sh reach
+
+      - name: Sign in as scottylabs-svc
+        run: |
+          nix develop --command secretspec --reason "Check that scottylabs-svc can use the Course Web Service" run \
+            -p openbao-ci -P ci -S course_web_service -- \
+            sh scripts/probe_course_web_service.sh auth
