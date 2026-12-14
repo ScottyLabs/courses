@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clockLabel, minutes } from '$lib/schedules';
   import type { Schedule, ScheduleCourse } from '$lib/schedules';
   let { schedule, courses, readonly = false, disabled = false, onchange }: {
     schedule: Schedule; courses: ScheduleCourse[]; readonly?: boolean; disabled?: boolean;
@@ -27,7 +28,9 @@
         {#if !readonly || item.section_ids.includes(section.id)}
           <label class="section-option" class:selected={item.section_ids.includes(section.id)} title={sectionDescription(section)}>
             {#if !readonly}<input type="checkbox" checked={item.section_ids.includes(section.id)} disabled={disabled || (!item.section_ids.includes(section.id) && item.section_ids.length >= 20)} onchange={() => toggle(item.course_code, section.id)} />{/if}
-            <span><strong>{section.label}</strong><span class="sr-only"> {sectionDescription(section)}</span></span>
+            <span class="section-content"><strong>{section.label}</strong>{#if section.kind}<span class="section-kind"> · {section.kind}</span>{/if}
+              {#each section.meetings as meeting}<small>{meeting.days.join('') || 'Days TBA'} {minutes(meeting.startsAt) !== null && minutes(meeting.endsAt) !== null ? `${clockLabel(minutes(meeting.startsAt)!)}-${clockLabel(minutes(meeting.endsAt)!)}` : 'Time TBA'}</small>{:else}<small>Time TBA</small>{/each}
+              <span class="sr-only"> {sectionDescription(section)}</span></span>
           </label>
         {/if}
       {/each}
@@ -53,11 +56,13 @@
   small { display: block; font-size: 11px; line-height: 17px; }
   summary { padding: 6px 0; font-size: 12px; font-weight: 600; cursor: pointer; }
   summary:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
-  .section-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 4px; }
-  .section-option { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 5px; min-height: 30px; padding: 4px 6px; border: 1px solid transparent; background: var(--color-bg-primary); border-radius: 4px; font-size: 12px; cursor: pointer; }
+  .section-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 4px; }
+  .section-option { display: flex; flex-direction: row; align-items: start; gap: 6px; min-height: 38px; padding: 4px 6px; border: 1px solid transparent; background: var(--color-bg-primary); border-radius: 4px; font-size: 12px; cursor: pointer; }
   .section-option.selected { border-color: var(--color-brand); }
   .section-option strong { overflow-wrap: anywhere; }
-  input { width: 12px; height: 12px; flex-shrink: 0; accent-color: var(--color-brand); }
+  .section-content { min-width: 0; }
+  .section-kind { font-size: 10px; color: var(--color-fg-gray); }
+  input { margin-top: 3px; width: 12px; height: 12px; flex-shrink: 0; accent-color: var(--color-brand); }
   @media (pointer: coarse) { .section-option { min-height: 44px; } .course-title button { min-width: 44px; min-height: 44px; } }
   .empty { color: var(--color-fg-gray); }
   :is(a,button,input):focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }

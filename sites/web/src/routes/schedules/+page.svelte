@@ -46,6 +46,7 @@
   let error = $state(''), courseError = $state(''), notice = $state('');
   let conflict = $state(false), retry = $state(0), courseRetry = $state(0);
   let creating = $state(false), name = $state(''), term = $state(''), code = $state('');
+  let shareMenu = $state<HTMLDetailsElement>();
   let showSections = $state(false);
   let editingName = $state(false), originalName = '';
   let saving = $state(false), saveError = $state('');
@@ -105,6 +106,7 @@
   });
   function unload(event: BeforeUnloadEvent) { if (dirty || saving || busy) event.preventDefault(); }
   function select(value: Schedule | null) {
+    if (shareMenu) shareMenu.open = false;
     autosaver.reset(); editingName = false; saveError = '';
     draft = value ? structuredClone($state.snapshot(value)) : null;
     baseline = value ? scheduleContent(value) : '';
@@ -240,6 +242,7 @@
       if (draft?.id === id) draft.share_id = token;
       schedules = schedules.map(s => s.id === id ? { ...s, share_id: token } : s);
       notice = revoke ? 'Share link revoked.' : '';
+      if (revoke && shareMenu) shareMenu.open = false;
     });
   }
   function shareUrl(token: string) { return `${window.location.origin}/schedules?${new URLSearchParams({ share: token })}`; }
@@ -309,25 +312,26 @@
                   onblur={finishName} onkeydown={event => { if (event.key === 'Escape') { draft!.name = originalName; editingName = false; } }} />
               </form>
             {:else}<h1 title={draft.name}>{draft.name}</h1>{#if !share}<button class="compact-action" aria-label="Edit name" title="Edit name" disabled={!ready} onclick={editName}><Pencil size={16} aria-hidden="true" /></button>{/if}{/if}
-            {#if !share}
-              <details class="share-menu">
-                <summary aria-label="Share schedule">Share schedule</summary>
-                <div class="share-panel">
-                  {#if draft.share_id}
-                    <label><span class="sr-only">Read-only share link</span><input aria-label="Read-only share link" readonly value={shareUrl(draft.share_id)} onclick={event => event.currentTarget.select()} /></label>
-                    <div><button disabled={!ready} onclick={copyLink}>Copy link</button><button disabled={!ready} onclick={() => sharing(true)}>Revoke</button></div>
-                  {:else}<button disabled={!ready || conflict} onclick={() => sharing(false)}>Create share link</button>{/if}
-                </div>
-              </details>
-            {/if}
+
           </div>
           <div class="actions">{#if share}<span class="muted">Read only</span>{:else}<span class="save-status muted" role="status">{saveError ? 'Not saved' : saving || dirty ? 'Saving...' : 'Saved'}</span><button disabled={!ready} onclick={remove}>Delete</button>{/if}</div>
         </div>
         {#if !share}
+          <div class="course-toolbar">
           <form class="add-course" onsubmit={add}>
             {#key draft.id}<ProfileCoursePicker bind:value={code} term={draft.term_id} fullHistory disabled={!ready || draft.items.length >= 50} />{/key}
             <button disabled={!ready || !code || draft.items.length >= 50}>Add course</button>
           </form>
+              <details class="share-menu" bind:this={shareMenu} ontoggle={event => { if (event.currentTarget.open && !draft?.share_id && ready && !conflict) sharing(false); }}>
+                <summary aria-disabled={!ready} onclick={event => { if (!ready) event.preventDefault(); }}>Share</summary>
+                <div class="share-panel">
+                  {#if draft.share_id}
+                    <label><span class="sr-only">Read-only share link</span><input aria-label="Read-only share link" readonly value={shareUrl(draft.share_id)} onclick={event => event.currentTarget.select()} /></label>
+                    <div><button disabled={!ready} onclick={copyLink}>Copy link</button><button disabled={!ready} onclick={() => sharing(true)}>Revoke</button></div>
+                  {:else if busy || (!error && !saveError && !conflict)}<p class="muted" role="status">Creating link...</p>{:else}<p class="muted">Link unavailable.</p><button disabled={!ready || conflict} onclick={() => sharing(false)}>Retry</button>{/if}
+                </div>
+              </details>
+          </div>
         {/if}
         <div class="summary"><span>{draft.items.length} {draft.items.length === 1 ? 'course' : 'courses'}</span><span>{units.toLocaleString(undefined, { maximumFractionDigits: 1 })} units</span>{#if hours !== null}<span>{hours.toFixed(1)} hrs/week</span>{/if}{#if courseLoading}<span role="status">Loading sections...</span>{/if}</div>
 
@@ -365,10 +369,11 @@
   .share-menu summary { cursor: pointer; padding: 7px 14px; border: 1px solid var(--color-border-strong); border-radius: 20px; font-size: 13px; list-style: none; }
   .share-menu summary::-webkit-details-marker { display: none; }
   .share-menu summary:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
-  .share-panel { position: absolute; top: calc(100% + 8px); left: 0; width: min(320px, calc(100vw - 40px)); padding: 12px; border: 1px solid var(--color-border-strong); border-radius: 8px; background: var(--color-bg-primary); box-shadow: 0 4px 16px #0002; z-index: 25; }
+  .share-panel { position: absolute; top: calc(100% + 8px); right: 0; width: min(320px, calc(100vw - 40px)); padding: 12px; border: 1px solid var(--color-border-strong); border-radius: 8px; background: var(--color-bg-primary); box-shadow: 0 4px 16px #0002; z-index: 25; }
   .share-panel input { width: 100%; font-size: 12px; }
   .share-panel > div { display: flex; gap: 8px; margin-top: 8px; }
-  .add-course { display: flex; align-items: end; gap: 12px; margin-top: 20px; }
+  .course-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-top: 20px; }
+  .add-course { display: flex; flex: 1; min-width: 0; align-items: end; gap: 12px; }
   .summary { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; font-size: 13px; }
   .summary { color: var(--color-fg-gray); }
   .muted { color: var(--color-fg-gray); font-size: 13px; line-height: 20px; }
@@ -389,5 +394,5 @@
     .section-heading { margin-top: 16px; padding-top: 16px; }
     .semester { margin-bottom: 0; }
   }
-  @media (max-width: 480px) { .title-actions { flex-basis: 100%; } .actions { margin-left: auto; } .share-panel { position: fixed; top: auto; left: 20px; margin-top: 8px; } .add-course { flex-wrap: wrap; } .add-course :global(.course-picker) { width: 100%; } .actions { flex-wrap: wrap; } }
+  @media (max-width: 480px) { .title-actions { flex-basis: 100%; } .actions { margin-left: auto; } .share-panel { position: fixed; top: auto; left: 20px; right: 20px; margin-top: 8px; } .course-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; } .add-course { display: contents; } .add-course :global(.course-picker) { width: 100%; grid-column: 1 / -1; } .add-course > button { justify-self: start; } .actions { flex-wrap: wrap; } }
 </style>
