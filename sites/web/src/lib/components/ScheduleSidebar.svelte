@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { Schedule, ScheduleCourse } from '$lib/schedules';
-  import { clockLabel, minutes } from '$lib/schedules';
   let { schedule, courses, readonly = false, disabled = false, onchange }: {
     schedule: Schedule; courses: ScheduleCourse[]; readonly?: boolean; disabled?: boolean;
     onchange?: (schedule: Schedule) => void;
   } = $props();
+  function sectionDescription(section: ScheduleCourse['sections'][number]) {
+    return [section.kind, ...section.meetings.map(meeting => `${meeting.days.join('') || 'Days TBA'} ${meeting.startsAt || 'TBA'}-${meeting.endsAt || 'TBA'}${meeting.location ? ` · ${meeting.location}` : ''}`), ...section.instructors].filter(Boolean).join(' · ');
+  }
   function toggle(code: string, id: string) {
     onchange?.({ ...schedule, items: schedule.items.map(item => item.course_code !== code ? item : {
       ...item, section_ids: item.section_ids.includes(id) ? item.section_ids.filter(s => s !== id) : [...item.section_ids, id],
@@ -17,22 +19,19 @@
     <section class="course-selection color-{index % 5}">
       <div class="course-title"><a href={`/courses/${encodeURIComponent(item.course_code)}`}>{item.course_code}</a>
         {#if !readonly}<button disabled={disabled} aria-label={`Remove ${item.course_code}`} onclick={() => onchange?.({ ...schedule, items: schedule.items.filter(i => i.course_code !== item.course_code) })}>×</button>{/if}</div>
-      <p>{course?.name || 'Course details unavailable'}</p>
+      <p title={course?.name}>{course?.name || 'Course details unavailable'}</p>
       <details open>
-        <summary>Sections{#if item.section_ids.length} · {item.section_ids.length} selected{/if}</summary>
+        <summary>Sections{#if item.section_ids.length} · {course?.sections.filter(section => item.section_ids.includes(section.id)).map(section => section.label).join(', ') || `${item.section_ids.length} selected`}{/if}</summary>
+      <div class="section-grid">
       {#each course?.sections ?? [] as section (section.id)}
         {#if !readonly || item.section_ids.includes(section.id)}
-          <label class="section-option">
+          <label class="section-option" class:selected={item.section_ids.includes(section.id)} title={sectionDescription(section)}>
             {#if !readonly}<input type="checkbox" checked={item.section_ids.includes(section.id)} disabled={disabled || (!item.section_ids.includes(section.id) && item.section_ids.length >= 20)} onchange={() => toggle(item.course_code, section.id)} />{/if}
-            <span><strong>{section.label}</strong>{#if section.kind} · {section.kind}{/if}
-              {#each section.meetings as meeting}
-                <small>{meeting.days.join('') || 'Days TBA'} {minutes(meeting.startsAt) !== null && minutes(meeting.endsAt) !== null ? `${clockLabel(minutes(meeting.startsAt)!)}-${clockLabel(minutes(meeting.endsAt)!)}` : 'Time TBA'}</small>
-              {:else}<small>Time TBA</small>{/each}
-              {#if section.instructors.length}<small>{section.instructors.join(', ')}</small>{/if}
-            </span>
+            <span><strong>{section.label}</strong><span class="sr-only"> {sectionDescription(section)}</span></span>
           </label>
         {/if}
       {/each}
+      </div>
       {#if course && !course.sections.length}<small>No sections listed.</small>{/if}
       {#if course && item.section_ids.some(id => !course.sections.some(s => s.id === id))}<small role="alert">A selected section is no longer available. Remove this course and add it again to choose current sections.</small>{/if}
       </details>
@@ -40,8 +39,8 @@
   {:else}<p class="empty">No courses yet.</p>{/each}
 </div>
 <style>
-  .course-sections { display: grid; gap: 14px; }
-  .course-selection { padding: 12px; border-radius: 10px; background: var(--color-bg-secondary); min-width: 0; }
+  .course-sections { display: grid; gap: 8px; }
+  .course-selection { padding: 8px 10px; border-radius: 8px; background: var(--color-bg-secondary); min-width: 0; }
   .color-0 { background: color-mix(in srgb, #0d89be 24%, var(--color-bg-primary)); }
   .color-1 { background: color-mix(in srgb, #9063cd 24%, var(--color-bg-primary)); }
   .color-2 { background: color-mix(in srgb, #d99b29 24%, var(--color-bg-primary)); }
@@ -49,13 +48,17 @@
   .color-4 { background: color-mix(in srgb, #d56d87 24%, var(--color-bg-primary)); }
   .course-title { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 600; }
   .course-title a:hover { text-decoration: underline; }
-  .course-title button { width: 32px; height: 32px; padding: 0; cursor: pointer; font-size: 22px; }
-  p { margin: 4px 0 10px; font-size: 13px; overflow-wrap: anywhere; }
+  .course-title button { width: 24px; height: 24px; min-height: 24px; padding: 0; border: 0; cursor: pointer; font-size: 22px; }
+  p { margin: 2px 0 4px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   small { display: block; font-size: 11px; line-height: 17px; }
   summary { padding: 6px 0; font-size: 12px; font-weight: 600; cursor: pointer; }
   summary:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
-  .section-option { display: flex; flex-direction: row; align-items: start; gap: 9px; margin-top: 6px; padding: 8px; background: var(--color-bg-primary); border-radius: 5px; font-size: 12px; cursor: pointer; }
-  input { margin-top: 3px; accent-color: var(--color-brand); }
+  .section-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 4px; }
+  .section-option { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 5px; min-height: 30px; padding: 4px 6px; border: 1px solid transparent; background: var(--color-bg-primary); border-radius: 4px; font-size: 12px; cursor: pointer; }
+  .section-option.selected { border-color: var(--color-brand); }
+  .section-option strong { overflow-wrap: anywhere; }
+  input { width: 12px; height: 12px; flex-shrink: 0; accent-color: var(--color-brand); }
+  @media (pointer: coarse) { .section-option { min-height: 44px; } .course-title button { min-width: 44px; min-height: 44px; } }
   .empty { color: var(--color-fg-gray); }
   :is(a,button,input):focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
 </style>

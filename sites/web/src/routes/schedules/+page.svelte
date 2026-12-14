@@ -1,11 +1,13 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
-  import { beforeNavigate, replaceState } from '$app/navigation';
+  import { onMount, onDestroy, untrack } from 'svelte';
+  import { beforeNavigate, goto, replaceState } from '$app/navigation';
+  import { Pencil } from '@lucide/svelte';
   import { page } from '$app/state';
   import { session, loggedIn, canAccessMemberData, refreshSession } from '$lib/session';
   import { personal, jsonBody, PersonalApiError, type Term } from '$lib/profile';
   import { termLabel } from '$lib/course-offerings';
   import { scheduleCourse, scheduleContent, type Schedule, type ScheduleCourse } from '$lib/schedules';
+  import { ScheduleAutosaver } from '$lib/schedule-autosave';
   import ProfileCoursePicker from '$lib/components/ProfileCoursePicker.svelte';
   import ScheduleSidebar from '$lib/components/ScheduleSidebar.svelte';
   import ScheduleListing from '$lib/components/ScheduleListing.svelte';
@@ -32,6 +34,7 @@
     if (!(event.key in widths)) return;
     event.preventDefault(); setSidebarWidth(widths[event.key]); rememberWidth();
   }
+  const sessionStatus = $derived($session.status);
   const share = $derived(page.url.searchParams.get('share') || '');
   const selectedId = $derived(page.url.searchParams.get('id') || '');
   let schedules = $state<Schedule[]>([]);
@@ -44,34 +47,92 @@
   let conflict = $state(false), retry = $state(0), courseRetry = $state(0);
   let creating = $state(false), name = $state(''), term = $state(''), code = $state('');
   let showSections = $state(false);
+  let editingName = $state(false), originalName = '';
+  let saving = $state(false), saveError = $state('');
+  const content = $derived(draft ? scheduleContent(draft) : '');
+  const courseTerm = $derived(draft?.term_id ?? '');
+  const courseCodes = $derived(draft?.items.map(i => i.course_code).join(',') ?? '');
+  const courseCache = new Map<string, ScheduleCourse>();
+  const autosaver = new ScheduleAutosaver({
+    save: (value, signal) => personal<Schedule>(`/api/schedules/${encodeURIComponent(value.id)}`, { ...jsonBody('PUT', value), signal }),
+    saved: value => {
+      schedules = schedules.map(s => s.id === value.id ? value : s);
+      if (draft?.id !== value.id) return;
+      draft.revision = value.revision;
+      baseline = scheduleContent(value);
+      saveError = '';
+    },
+    failed: issue => {
+      conflict = issue instanceof PersonalApiError && issue.status === 409;
+      saveError = issue instanceof Error ? issue.message : 'Changes could not save. Please retry.';
+    },
+    saving: active => saving = active,
+  });
+  onDestroy(() => autosaver.reset());
+  $effect(() => {
+    const changed = content !== baseline;
+    const writable = !share && $loggedIn;
+    if (changed && writable && !conflict) untrack(() => {
+      if (draft?.name.trim()) autosaver.queue($state.snapshot(draft));
+    });
+  });
+  async function flushChanges() {
+    if (conflict) return false;
+    if (draft && !share) {
+      if (!draft.name.trim()) { saveError = 'Enter a schedule name.'; return false; }
+      if (dirty || saving || saveError) autosaver.queue($state.snapshot(draft));
+    }
+    return await autosaver.flush();
+  }
+  function editName() { if (draft) { originalName = draft.name; editingName = true; } }
+  function focusName(input: HTMLInputElement) { input.focus(); input.select(); }
+  function finishName() {
+    if (!draft) return;
+    draft.name = draft.name.trim() || originalName;
+    editingName = false;
+  }
+
   const dirty = $derived(!!draft && scheduleContent(draft) !== baseline);
   const ready = $derived(!loading && !busy && !share && $loggedIn);
   const units = $derived(courses.reduce((sum, c) => sum + c.units, 0));
   const hours = $derived(courses.length && courses.every(c => c.hours !== null) ? courses.reduce((sum, c) => sum + (c.hours ?? 0), 0) : null);
 
-  beforeNavigate(({ cancel }) => { if (busy || (dirty && !confirm('Discard unsaved schedule changes?'))) cancel(); });
-  function unload(event: BeforeUnloadEvent) { if (dirty || busy) event.preventDefault(); }
+  beforeNavigate(({ cancel, to, willUnload }) => {
+    if (busy) { cancel(); return; }
+    if ((!dirty && !saving) || willUnload) return;
+    cancel();
+    void flushChanges().then(saved => { if (saved && to) void goto(to.url); });
+  });
+  function unload(event: BeforeUnloadEvent) { if (dirty || saving || busy) event.preventDefault(); }
   function select(value: Schedule | null) {
+    autosaver.reset(); editingName = false; saveError = '';
     draft = value ? structuredClone($state.snapshot(value)) : null;
     baseline = value ? scheduleContent(value) : '';
     conflict = false; code = ''; showSections = false; notice = '';
   }
   function switchSchedule(id: string) {
-    if (busy || (dirty && !confirm('Discard unsaved schedule changes?'))) return;
-    const url = new URL(window.location.href);
-    url.searchParams.delete('share');
-    if (id) url.searchParams.set('id', id); else url.searchParams.delete('id');
-    // Keep the selected schedule bookmarkable without triggering a second load.
-    replaceState(url, page.state);
-    select(schedules.find(s => s.id === id) ?? null);
-    creating = false; error = '';
+    void act(async () => {
+      if (!await flushChanges()) return;
+      const url = new URL(window.location.href);
+      url.searchParams.delete('share');
+      if (id) url.searchParams.set('id', id); else url.searchParams.delete('id');
+      replaceState(url, page.state);
+      select(schedules.find(s => s.id === id) ?? null);
+      creating = false;
+    });
+  }
+  function startNew() {
+    void act(async () => {
+      if (!await flushChanges()) return;
+      select(null); creating = true; showSections = true;
+    });
   }
   $effect(() => {
-    const token = share, id = untrack(() => selectedId), state = $session.status; retry;
-    if (!token && state === 'loading') return;
+    const token = share, id = untrack(() => selectedId), state = sessionStatus; retry;
+    if (state === 'loading') return;
     const controller = new AbortController();
     const signal = controller.signal;
-    untrack(() => { schedules = []; terms = []; select(null); loading = true; error = ''; });
+    untrack(() => { courseCache.clear(); schedules = []; terms = []; select(null); loading = true; error = ''; });
     if (!token && state !== 'signed-in') { loading = false; return; }
     void (async () => {
       try {
@@ -92,18 +153,21 @@
     return () => controller.abort();
   });
   $effect(() => {
-    const semester = draft?.term_id;
-    const codes = draft?.items.map(i => i.course_code).join(',') ?? '';
-    const member = $canAccessMemberData;
-    courseRetry;
+    const semester = courseTerm, codes = courseCodes.split(',').filter(Boolean);
+    const member = $canAccessMemberData, refresh = courseRetry;
     const controller = new AbortController();
-    courses = []; courseError = ''; courseLoading = false;
-    if (!semester || !codes) return;
-    courseLoading = true;
-    void Promise.allSettled(codes.split(',').map(c => scheduleCourse(c, semester, member, controller.signal)))
+    const key = (code: string) => `${member}:${semester}:${code}:${refresh}`;
+    // Retain unchanged offerings and DOM while loading only newly added courses.
+    courses = codes.flatMap(code => { const cached = courseCache.get(key(code)); return cached ? [cached] : []; });
+    courseError = '';
+    const missing = codes.filter(code => !courseCache.has(key(code)));
+    courseLoading = missing.length > 0;
+    if (!semester || !missing.length) return;
+    void Promise.allSettled(missing.map(code => scheduleCourse(code, semester, member, controller.signal)))
       .then(results => {
         if (controller.signal.aborted) return;
-        courses = results.flatMap(r => r.status === 'fulfilled' ? [r.value] : []);
+        for (const result of results) if (result.status === 'fulfilled') courseCache.set(key(result.value.code), result.value);
+        courses = codes.flatMap(code => { const cached = courseCache.get(key(code)); return cached ? [cached] : []; });
         if (results.some(r => r.status === 'rejected')) courseError = 'Some course details could not load.';
       }).finally(() => { if (!controller.signal.aborted) courseLoading = false; });
     return () => controller.abort();
@@ -141,16 +205,9 @@
     if (draft.items.length && !confirm('Changing semesters removes the selected courses and sections. Continue?')) return;
     draft = { ...draft, term_id: value, items: [] }; code = '';
   }
-  function save() {
-    if (!draft || conflict) return;
-    const value = structuredClone($state.snapshot(draft));
-    void act(async () => {
-      accept(await personal<Schedule>(`/api/schedules/${encodeURIComponent(value.id)}`, jsonBody('PUT', value)));
-      notice = 'Schedule saved.';
-    });
-  }
   function reloadLatest() {
     if (!draft || (dirty && !confirm('Discard your edits and load the latest saved schedule?'))) return;
+    autosaver.reset();
     const id = draft.id;
     void act(async () => {
       const list = await personal<Schedule[]>('/api/schedules');
@@ -164,6 +221,7 @@
     if (!draft || !confirm(`Delete "${draft.name}"? This also revokes its share link.`)) return;
     const id = draft.id;
     void act(async () => {
+      if (!await flushChanges()) return;
       await personal(`/api/schedules/${encodeURIComponent(id)}`, { method: 'DELETE' });
       schedules = schedules.filter(s => s.id !== id);
       select(null);
@@ -175,6 +233,7 @@
     if (!draft) return;
     const id = draft.id;
     void act(async () => {
+      if (!await flushChanges()) return;
       let token: string | null = null;
       if (revoke) await personal(`/api/schedules/${encodeURIComponent(id)}/share`, { method: 'DELETE' });
       else token = (await personal<{ share_id: string }>(`/api/schedules/${encodeURIComponent(id)}/share`, { method: 'POST' })).share_id;
@@ -206,7 +265,7 @@
 <svelte:window onbeforeunload={unload} />
 <main class="profile-page schedules-page" class:resizing={!!resizeStart} style:--sidebar-width={`${sidebarWidth}px`} aria-busy={loading || busy}>
   <aside class="schedule-sidebar" class:sections-open={showSections}>
-    <div class="sidebar-heading"><h1>{share ? 'Shared schedule' : 'Schedules'}</h1>{#if ready}<button onclick={() => { if (!dirty || confirm('Discard unsaved schedule changes?')) { select(null); creating = true; showSections = true; } }}>New</button>{/if}{#if draft || $loggedIn}<button class="mobile-sections" aria-expanded={showSections} onclick={() => showSections = !showSections}>{showSections ? 'Calendar' : 'Options'}</button>{/if}</div>
+    <div class="sidebar-heading"><h1>{share ? 'Shared schedule' : 'Schedules'}</h1>{#if ready}<button onclick={startNew}>New</button>{/if}{#if draft || $loggedIn}<button class="mobile-sections" aria-expanded={showSections} onclick={() => showSections = !showSections}>{showSections ? 'Calendar' : 'Options'}</button>{/if}</div>
     <div class="sidebar-controls">
     {#if !share && $loggedIn && !loading}
       <label>Schedule<select aria-label="Schedule" value={draft?.id ?? ''} disabled={busy} onchange={event => switchSchedule(event.currentTarget.value)}><option value="">Select schedule</option>{#each schedules as s (s.id)}<option value={s.id}>{s.name} · {termLabel(s.term_id)}</option>{/each}</select></label>
@@ -239,13 +298,30 @@
     {:else if !share && !$loggedIn}
       {#if $session.status === 'unavailable'}<p class="muted">Sign-in could not be checked. <button onclick={refreshSession}>Retry</button></p>{:else}<h2>Your schedules</h2><SignInNotice message="build and save schedules" />{/if}
     {/if}
-    {#if error}<div class="profile-message" role="alert">{error} {#if conflict}<button disabled={busy} onclick={reloadLatest}>Load latest</button><button disabled={busy} onclick={downloadDraft}>Download my draft</button>{:else if !draft}<button disabled={busy} onclick={() => retry++}>Retry</button>{/if}</div>{/if}
+    {#if error || saveError}<div class="profile-message" role="alert">{saveError || error} {#if conflict}<button disabled={busy} onclick={reloadLatest}>Load latest</button><button disabled={busy} onclick={downloadDraft}>Download my draft</button>{:else if saveError}<button disabled={busy || saving} onclick={() => void flushChanges()}>Retry saving</button>{:else if !draft}<button disabled={busy} onclick={() => retry++}>Retry</button>{/if}</div>{/if}
     {#if draft}
       <header class="builder-header">
         <div class="builder-title">
-          {#if share}<h1>{draft.name}</h1><span class="muted">Read only</span>
-          {:else}<label class="name-field"><span class="sr-only">Schedule name</span><input aria-label="Schedule name" maxlength="120" required bind:value={draft.name} disabled={!ready} /></label>
-            <div class="actions"><span class="muted" role="status">{dirty ? 'Unsaved changes' : ''}</span><button disabled={!ready || !dirty || !draft.name.trim() || conflict} onclick={save}>Save</button><button disabled={!ready} onclick={remove}>Delete</button></div>{/if}
+          <div class="title-actions">
+            {#if editingName && !share}
+              <form class="rename-form" onsubmit={event => { event.preventDefault(); finishName(); }}>
+                <input use:focusName aria-label="Schedule name" maxlength="120" required bind:value={draft.name} disabled={!ready}
+                  onblur={finishName} onkeydown={event => { if (event.key === 'Escape') { draft!.name = originalName; editingName = false; } }} />
+              </form>
+            {:else}<h1 title={draft.name}>{draft.name}</h1>{#if !share}<button class="compact-action" aria-label="Edit name" title="Edit name" disabled={!ready} onclick={editName}><Pencil size={16} aria-hidden="true" /></button>{/if}{/if}
+            {#if !share}
+              <details class="share-menu">
+                <summary aria-label="Share schedule">Share schedule</summary>
+                <div class="share-panel">
+                  {#if draft.share_id}
+                    <label><span class="sr-only">Read-only share link</span><input aria-label="Read-only share link" readonly value={shareUrl(draft.share_id)} onclick={event => event.currentTarget.select()} /></label>
+                    <div><button disabled={!ready} onclick={copyLink}>Copy link</button><button disabled={!ready} onclick={() => sharing(true)}>Revoke</button></div>
+                  {:else}<button disabled={!ready || conflict} onclick={() => sharing(false)}>Create share link</button>{/if}
+                </div>
+              </details>
+            {/if}
+          </div>
+          <div class="actions">{#if share}<span class="muted">Read only</span>{:else}<span class="save-status muted" role="status">{saveError ? 'Not saved' : saving || dirty ? 'Saving...' : 'Saved'}</span><button disabled={!ready} onclick={remove}>Delete</button>{/if}</div>
         </div>
         {#if !share}
           <form class="add-course" onsubmit={add}>
@@ -253,18 +329,10 @@
             <button disabled={!ready || !code || draft.items.length >= 50}>Add course</button>
           </form>
         {/if}
-        <div class="summary"><span>{draft.items.length} {draft.items.length === 1 ? 'course' : 'courses'}</span>{#if !courseLoading && !courseError}<span>{units.toLocaleString(undefined, { maximumFractionDigits: 1 })} units</span>{#if hours !== null}<span>{hours.toFixed(1)} hrs/week</span>{/if}{/if}</div>
-        {#if !share}
-          <div class="share-controls">
-            {#if draft.share_id}
-              <label class="share-link"><span class="sr-only">Read-only share link</span><input aria-label="Read-only share link" readonly value={shareUrl(draft.share_id)} onclick={event => event.currentTarget.select()} /></label>
-              <button disabled={!ready} onclick={copyLink}>Copy link</button><button disabled={!ready} onclick={() => sharing(true)}>Revoke</button>
-            {:else}<button disabled={!ready || dirty} onclick={() => sharing(false)}>Share schedule</button>{/if}
-          </div>
-        {/if}
+        <div class="summary"><span>{draft.items.length} {draft.items.length === 1 ? 'course' : 'courses'}</span><span>{units.toLocaleString(undefined, { maximumFractionDigits: 1 })} units</span>{#if hours !== null}<span>{hours.toFixed(1)} hrs/week</span>{/if}{#if courseLoading}<span role="status">Loading sections...</span>{/if}</div>
+
       </header>
       <div class="calendar-area">
-        {#if courseLoading}<p class="muted" role="status">Loading sections...</p>{/if}
         {#if courseError}<p class="muted" role="alert">{courseError} <button onclick={() => courseRetry++}>Retry</button></p>{/if}
         <ScheduleListing items={draft.items} {courses} />
       </div>
@@ -287,13 +355,22 @@
   .schedule-main { min-width: 0; padding: 24px 32px; }
   .builder-header { padding-bottom: 24px; }
   .builder-title { flex-wrap: wrap; }
-  .name-field { flex: 1; min-width: 160px; }
-  .name-field input { width: 100%; font-size: 20px; font-weight: 500; }
+  .title-actions { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; }
+  .title-actions h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rename-form { flex: 1; min-width: 100px; max-width: 400px; }
+  .rename-form input { width: 100%; font-size: 20px; font-weight: 500; }
+  .compact-action { display: grid; place-items: center; flex-shrink: 0; min-width: 36px; padding: 6px; }
+  .save-status { width: 76px; text-align: right; }
+  .share-menu { position: relative; flex-shrink: 0; }
+  .share-menu summary { cursor: pointer; padding: 7px 14px; border: 1px solid var(--color-border-strong); border-radius: 20px; font-size: 13px; list-style: none; }
+  .share-menu summary::-webkit-details-marker { display: none; }
+  .share-menu summary:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
+  .share-panel { position: absolute; top: calc(100% + 8px); left: 0; width: min(320px, calc(100vw - 40px)); padding: 12px; border: 1px solid var(--color-border-strong); border-radius: 8px; background: var(--color-bg-primary); box-shadow: 0 4px 16px #0002; z-index: 25; }
+  .share-panel input { width: 100%; font-size: 12px; }
+  .share-panel > div { display: flex; gap: 8px; margin-top: 8px; }
   .add-course { display: flex; align-items: end; gap: 12px; margin-top: 20px; }
-  .summary, .share-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; font-size: 13px; }
+  .summary { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; font-size: 13px; }
   .summary { color: var(--color-fg-gray); }
-  .share-link { flex: 1; max-width: 420px; min-width: 140px; }
-  .share-link input { width: 100%; font-size: 12px; }
   .muted { color: var(--color-fg-gray); font-size: 13px; line-height: 20px; }
   .mobile-sections { display: none; }
   .schedule-toast { position: fixed; z-index: 70; top: 100px; right: 20px; display: flex; align-items: center; gap: 16px; padding: 12px 16px; border: 1px solid var(--color-border-strong); border-radius: 8px; background: var(--color-bg-primary); color: var(--color-fg-black); box-shadow: 0 4px 16px #0002; font-size: 13px; }
@@ -312,5 +389,5 @@
     .section-heading { margin-top: 16px; padding-top: 16px; }
     .semester { margin-bottom: 0; }
   }
-  @media (max-width: 480px) { .add-course { flex-wrap: wrap; } .add-course :global(.course-picker) { width: 100%; } .actions { flex-wrap: wrap; } }
+  @media (max-width: 480px) { .title-actions { flex-basis: 100%; } .actions { margin-left: auto; } .share-panel { position: fixed; top: auto; left: 20px; margin-top: 8px; } .add-course { flex-wrap: wrap; } .add-course :global(.course-picker) { width: 100%; } .actions { flex-wrap: wrap; } }
 </style>
