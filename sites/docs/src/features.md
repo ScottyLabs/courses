@@ -29,4 +29,6 @@ This describes the code on `main`, not a guarantee that a particular deployment 
 
 Prioritize production rollout checks and real-account testing of profiles, friendships, and schedules. In particular, verify primary schedule replacement, selected-section annotations, directional friend exclusions, and independent token links with two CMU accounts. Fixture/browser checks and middleware tests do not replace those checks. Complete personal endpoint OpenAPI/type coverage as a separate maintenance task.
 
+The December 14, 2026 anonymous production probe passed, including the friend schedule read endpoints. Deployed revision, live private migration, and real-account workflows remain unverified; see the [deployment verification record](deployment.md#verification-on-december-14-2026).
+
 Finals are deferred until S27 exam data is available. The agreed future location is `/schedules/finals`, with Schedule and Finals tabs under Schedules. Do not scrape or backfill past finals; preserve and inspect existing private imports when that work resumes. Program requirement trees remain reference data with no dedicated browser workflow; degree audits and transcript import remain outside the agreed scope.

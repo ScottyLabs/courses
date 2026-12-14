@@ -52,6 +52,16 @@ python3 scripts/check_deployment.py https://cmu.courses
 
 Also test real CMU sign-in, saved-course persistence after reload, and sign-out. When changing the schedule API, validate saved schedules through its endpoints. Anonymous checks cannot validate the identity provider.
 
+The probe identifies itself as `CMUCourses-DeploymentCheck/1.0` and checks health, latest-term public course coverage, anonymous field redaction, member/personal route restrictions (including friend schedule reads), and the public SQLite hash. A passing anonymous probe does not establish the deployed commit or private database schema version.
+
+### Verification on December 14, 2026
+
+The expanded anonymous probe passed against `https://cmu.courses`, including 401 JSON responses from `/api/profile/schedule-sharing` and `/api/friend-schedules`. The production `/schedules` page rendered its signed-out sign-in prompt. Python's default User-Agent received a 403 from the health endpoint; the explicit deployment-check User-Agent received 200.
+
+The local fixture suite covers a schema-v3 database opening as v4 without changing existing schedules, revisions, token links, saved stars, repeated semester history, private finals imports, profiles, friendships, or invitations. It verifies that the upgrade grants no schedule sharing by default and that new sharing relations support cascade cleanup. These fixture results do not verify the live database migration.
+
+Rollout revision/health inspection through `collar kennel status main --json` remains blocked by a missing Collar SSO session. Restore access with `collar auth login`, then confirm the deployed revision and private schema migration through authorized operational access. Real CMU sign-in and multi-account checks remain outstanding; do not seed fixture identities into production.
+
 ## Backup and rollback
 
 Back up personal data with SQLite's backup API, not a copy of the live database file:

@@ -16,11 +16,14 @@ origin = args.origin.rstrip("/")
 def get(path):
     # origin is the deployment the operator checks
     # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
-    with urllib.request.urlopen(origin + path, timeout=45) as response:
+    request = urllib.request.Request(
+        origin + path, headers={"User-Agent": "CMUCourses-DeploymentCheck/1.0"}
+    )
+    with urllib.request.urlopen(request, timeout=45) as response:
         return response.read()
 
 
-assert get("/api/health") == b"ok"
+assert get("/api/health") == b"ok", "Unexpected /api/health response"
 terms = json.loads(get("/api/terms"))
 assert terms
 term = terms[0]["id"]
@@ -35,12 +38,17 @@ for route in [
     "/api/instructors",
     "/api/schedules",
     "/api/profile/friends",
+    "/api/profile/schedule-sharing",
+    f"/api/friend-schedules?term={term}",
+    "/api/catalog/member-version",
+    "/api/catalog/member-binary",
     f"/api/finals?term={term}",
 ]:
     try:
         get(route)
     except urllib.error.HTTPError as error:
         assert error.code == 401, (route, error.code)
+        assert json.loads(error.read())["message"] == "CMU sign-in required", route
     else:
         raise AssertionError("Protected route accessible: " + route)
 version = json.loads(get("/api/catalog/version"))

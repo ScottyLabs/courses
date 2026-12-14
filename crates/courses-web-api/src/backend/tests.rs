@@ -30,6 +30,112 @@ fn body() -> Value {
     json!({"name":"Fall plan","term_id":"F26"})
 }
 
+#[test]
+fn v3_private_database_upgrade_preserves_records_and_defaults_to_no_schedule_sharing() {
+    let root = std::env::temp_dir().join(format!("courses-migration-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&root).unwrap();
+    let path = root.join("users.sqlite");
+    let old = Connection::open(&path).unwrap();
+    // The schema shipped before friend schedule sharing, with isolated fixture records.
+    old.execute_batch(
+        r#"CREATE TABLE schedules(id TEXT PRIMARY KEY,owner TEXT NOT NULL,payload TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1,share_id TEXT UNIQUE);
+CREATE INDEX schedule_owner ON schedules(owner);
+CREATE TABLE saved_courses(owner TEXT NOT NULL,code TEXT NOT NULL,status TEXT NOT NULL,term_id TEXT NOT NULL DEFAULT '',PRIMARY KEY(owner,code,status,term_id));
+CREATE TABLE final_imports(owner TEXT NOT NULL,term_id TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(owner,term_id));
+CREATE TABLE profiles(subject TEXT PRIMARY KEY,andrew_id TEXT NOT NULL UNIQUE,name TEXT NOT NULL,share_courses INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE friendships(id TEXT PRIMARY KEY,pair TEXT NOT NULL UNIQUE,requester TEXT NOT NULL,recipient TEXT NOT NULL,accepted INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE friend_invites(token TEXT PRIMARY KEY,owner TEXT NOT NULL,expires_at INTEGER NOT NULL);
+INSERT INTO schedules VALUES('plan','alice','{"name":"Fall plan","term_id":"F26","items":[]}',7,'existing-token');
+INSERT INTO saved_courses VALUES('alice','15-122','saved',''),('alice','15-122','taken','F25'),('alice','15-122','taken','F26');
+INSERT INTO final_imports VALUES('alice','S26','{"fixture":true}');
+INSERT INTO profiles VALUES('alice','alice','Alice',1),('bob','bob','Bob',1);
+INSERT INTO friendships VALUES('friends','alice:bob','alice','bob',1);
+INSERT INTO friend_invites VALUES('existing-invite','alice',2000000000);
+PRAGMA user_version=3;"#,
+    )
+    .unwrap();
+    let tables = [
+        "schedules",
+        "saved_courses",
+        "final_imports",
+        "profiles",
+        "friendships",
+        "friend_invites",
+    ];
+    let snapshot = |db: &Connection| -> Vec<Vec<Vec<SqlValue>>> {
+        tables
+            .iter()
+            .map(|table| {
+                let mut statement = db
+                    .prepare(&format!("SELECT * FROM {table} ORDER BY rowid"))
+                    .unwrap();
+                let columns = statement.column_count();
+                statement
+                    .query_map([], |row| (0..columns).map(|i| row.get(i)).collect())
+                    .unwrap()
+                    .collect::<Result<Vec<_>, _>>()
+                    .unwrap()
+            })
+            .collect()
+    };
+    let before = snapshot(&old);
+    drop(old);
+    for _ in 0..2 {
+        let backend =
+            Backend::open(root.clone(), path.clone(), "https://courses.test".into()).unwrap();
+        let db = user_db(&backend).unwrap();
+        assert_eq!(
+            db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            4
+        );
+        assert_eq!(snapshot(&db), before);
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM friend_schedule_shares", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM friend_schedule_exclusions", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        // New relations work with existing records, including foreign-key cleanup.
+        db.execute("SAVEPOINT sharing_test", []).unwrap();
+        db.execute(
+            "INSERT INTO friend_schedule_shares VALUES('alice','plan')",
+            [],
+        )
+        .unwrap();
+        db.execute(
+            "INSERT INTO friend_schedule_exclusions VALUES('friends','alice')",
+            [],
+        )
+        .unwrap();
+        db.execute("DELETE FROM schedules WHERE id='plan'", [])
+            .unwrap();
+        db.execute("DELETE FROM friendships WHERE id='friends'", [])
+            .unwrap();
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM friend_schedule_shares", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM friend_schedule_exclusions", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        db.execute_batch("ROLLBACK TO sharing_test; RELEASE sharing_test;")
+            .unwrap();
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}
+
 #[tokio::test]
 async fn requests_capture_one_catalog_generation_across_refresh() {
     use tower::ServiceExt;

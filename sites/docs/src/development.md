@@ -77,6 +77,8 @@ Use `/profile/saved` signed out to exercise local saves and filters, then sign i
 
 `cargo test -p courses-web-api` includes profile HTTP tests through the real OIDC and cookie middleware with test-only signed sessions; there is no production seed endpoint or identity override. These tests cover missing/expired/forged credentials, Origin checks, two-user isolation, repeated terms, and mutual consent. Browser sign-in still requires the configured CMU issuer and relay. Test frontend error states using failed API requests and check both themes at mobile and desktop widths.
 
+The suite also upgrades an isolated schema-v3 private database to v4, reopens it, and verifies record preservation, no implicit schedule sharing, and cleanup of sharing relations after schedule/friendship deletion. It never opens the development or production personal database.
+
 ## Schedule verification
 
 At `/schedules`, create two fixture-account schedules, search by course code/name with the keyboard, select lecture and recitation sections, and wait for the Saved status. Reopen by `?id=`, switch schedules, use Edit name to rename, change semesters, and delete. Changes autosave, and switching schedules or navigating within the app flushes pending writes first; changing semesters clears course selections after confirmation. Check a course with TBA times, overlapping meetings, and weekend meetings at desktop and mobile widths in both themes. Resize the desktop sidebar by dragging its divider or focusing it and using the arrow keys, Home, or End; its width is remembered in this browser. Collapse and expand a course's section choices without changing the selections. The calendar scrolls horizontally with keyboard focus on small screens.
