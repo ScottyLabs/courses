@@ -1,6 +1,6 @@
 # Frontend API contract
 
-The active frontend uses browser SQLite for catalog reads and same-origin HTTP for session status and saved-course writes. Additional personal workflows are implemented server-side but are not yet connected to route pages. See [frontend](../frontend.md) and [feature status](../features.md).
+The active frontend uses browser SQLite for catalog reads and same-origin HTTP for session status, saved courses, semester history, friends, invitations, and course-sharing preferences. Schedule building and finals are server-side workflows with no connected frontend interface yet. See [frontend](../frontend.md) and [feature status](../features.md).
 
 ## Contract sources
 
@@ -16,3 +16,11 @@ The active frontend uses browser SQLite for catalog reads and same-origin HTTP f
 `sites/web/src/lib/api.d.ts` is generated from `/api/openapi.json`. The OpenAPI document currently covers the annotated auth/health routes, not every manually registered backend route. Do not use it as a complete catalog/personal endpoint inventory.
 
 Catalog reads are described in [API usage](usage.md), [search](search.md), and [SQLite downloads](sqlite-backend.md). Personal mutation requests require the session cookie and an exact `Origin` matching `APP_URL`; no browser-managed bearer token is used.
+
+## Profile request contract
+
+The handwritten `sites/web/src/lib/profile.ts` adapter describes the connected personal workflows. `GET /api/profile/courses?status=...` returns an array of catalog course payloads with `term_id` (empty for saves); an unavailable offering remains as a placeholder. The write body is `{status, term_id}`; deletion uses the same fields in the query. Do not collapse records by course code alone.
+
+Friend list items are `{id, name, status, shared_courses}` where status is `incoming`, `outgoing`, or `accepted`; the ID identifies the relationship, not a user identity. Shared codes require mutual consent. `GET` and `PUT /api/profile/friend-visibility` use `{share_courses: boolean}`. Invites return `{id, url}` and require explicit POST redemption; opening a link never mutates friendship. All personal fetches use same-origin credentials and `cache: no-store`. See the full [personal endpoint contract](user.md).
+
+Generated OpenAPI types do not yet cover all these personal endpoints. Treat the backend handlers and documented contract as authoritative until coverage is completed.

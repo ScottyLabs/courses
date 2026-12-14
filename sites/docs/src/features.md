@@ -8,11 +8,11 @@ This describes the code on `main`, not a guarantee that a particular deployment 
 | Course details | Descriptions, units, prerequisites/corequisites, terms, expandable cards | Missing upstream fields stay missing |
 | Departments | Readable names and stable two-digit filter IDs | Index-owned mapping in all catalog artifacts |
 | FCEs and workload | Member-only metrics, window selection, rating filters, sorts | Requires populated precomputed FCE tables; availability depends on the published release |
-| Saved courses | Anonymous local stars and authenticated account stars | Lists remain separate; server persistence for members |
+| Saved courses | Anonymous local stars and authenticated account stars | Separate lists with explicit import; server persistence for members |
 | Instructors | Member-only search/list | Names and departments depend on source coverage |
-| Schedules and sharing | Schedules screen is a placeholder | Owner-scoped CRUD, revisions, section validation, share/revoke endpoints exist |
-| Taking/taken history | No connected route page | Per-term history API exists |
-| Friends and invitations | No connected route page | Pending/accepted relationships, expiring invites, mutual consent API exists |
+| Schedules and sharing | Schedules screen explicitly explains the builder is unavailable | Owner-scoped CRUD, revisions, section validation, share/revoke endpoints exist |
+| Taking/taken history | Add/remove and filter current/taken courses by semester, preserving repeats | Owner-scoped per-term history API |
+| Friends and invitations | Incoming/outgoing requests, accept/decline/remove, invitation links, sharing settings | Accepted friendship plus mutual opt-in required for same-term course intersection |
 | Finals | No connected route page | Private per-term SIO calendar import, read, delete endpoints exist |
 | Program requirements | No connected route page | Available Stellic trees through JSON; not included in browser snapshots |
 

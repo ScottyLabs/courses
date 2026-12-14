@@ -7,12 +7,15 @@ The SvelteKit application lives in `sites/web`. It uses Tailwind CSS and the sha
 | Route | Behavior |
 | -- | -- |
 | `/`, `/courses` | Ranked course search, filters, sorting, pagination, and expandable course cards |
-| `/profile/saved` | Searchable saved-course list using the same catalog/search components |
+| `/profile/saved` | Saved courses with department/level filters, removal, and explicit browser-save import |
 | `/instructors` | Member-only name/department search and paginated results |
 | `/schedules` | Placeholder screen; schedule editing is not connected to the current UI |
-| `/profile` | Profile layout; history, friends, and finals destinations are not implemented route pages |
+| `/profile` | Profile landing page with links to implemented course and friend workflows |
+| `/profile/current` | Add/remove currently taking courses by semester; filter by department, level, semester |
+| `/profile/completed` | Course history by semester, including repeats; independent saved stars |
+| `/profile/friends` | Requests, accept/decline/cancel/remove, invitations, mutual course-sharing settings |
 
-Schedule, history, friend, and finals endpoints exist on the backend. Their presence does not mean the current frontend exposes those workflows. See [feature status](features.md).
+The schedule builder and finals interface remain follow-up milestones. `/schedules` explicitly explains its unavailable state. See [feature status](features.md).
 
 ## Search and data access
 
@@ -26,6 +29,12 @@ Search has explicit loading, retry, and empty states. It does not fabricate prev
 
 The root layout checks `GET /auth/status`, refreshes it on focus/visibility changes, then preloads exactly one catalog: member for an authorized member, public otherwise. The UI renders immediately while the results area shows loading. Downloads use an application-managed OPFS cache of compressed files keyed by the server's gzip SHA-256. Every load first checks fresh metadata; members use an explicitly authorized version endpoint before any local file is read. A cache hit validates the checksum, decompresses locally, and opens the SQLite worker without a binary request. New gzip-file endpoints preserve compressed bytes rather than applying HTTP Content-Encoding. Storage failure or corruption falls back to a download. Interrupted transfers retry once. A release switch during a download refetches metadata once. Writes run in a dedicated OPFS worker, including on Safari versions before 26; obsolete files are pruned within their audience after a successful save. Signed-out status returns `name: null`; confirmed member access permits the member download. Session changes cancel member downloads, terminate the old member worker, and clear member search results. Sign-out or confirmed loss of access also attempts to clear persistent member files; ordinary reloads retain them. OPFS data is best effort and can be evicted; it never permits offline member access. Sign-in and sign-out navigate to `/auth/login` and `/auth/logout`.
 
-`saved-courses.ts` uses `cmucourses-saved` in localStorage for anonymous stars and `/api/profile/courses` for member stars. The two lists are separate; there is no automatic local-to-account merge.
+`saved-courses.ts` uses `cmucourses-saved` in localStorage for anonymous stars and `/api/profile/courses` for member stars. The two lists are separate. Signed-in users can explicitly import browser saves from `/profile/saved`. Each successful import is removed from localStorage; a partial failure preserves unimported codes for retry. Nothing is imported automatically or silently assigned to the next account.
+
+`ProfileCourses.svelte` uses the existing personal HTTP API for account saves and history. Anonymous saves resolve course details over public HTTP. All lists expose loading, empty, filtered-empty, retryable load and mutation errors. A missing catalog offering remains visible and removable. `CourseCard.svelte` links to full course pages; history rows retain the selected semester without inventing section selections or meeting times. Repeated courses have separate course/semester keys. The add-course picker searches the local catalog by partial code or title, accepts codes with or without a dash, and tolerates minor spelling mistakes. Selecting a semester restricts suggestions to its offerings. Arrow keys and Enter select a result; Escape dismisses suggestions. History does not record grades or certify prerequisites.
+
+The friends page groups incoming, outgoing, and accepted relationships. Invitations require explicit acceptance, last seven days, and are single-use; generating a new link replaces the previous link. Sign-in from a profile notice preserves the local profile destination, including an invitation query. Sharing preferences can be read and updated independently from friendship acceptance. The page displays only the mutually opted-in same-term intersection, never schedules or saved courses.
+
+Profile navigation follows the desktop sidebar and mobile section layout with normal links, active-page indication, keyboard focus, and document scrolling. Session checks finish before private views render; unavailable checks offer retry. Expired API sessions trigger a fresh session check and a sign-in notice. Personal responses bypass caches and never enter catalog artifacts.
 
 The server enforces access to member bytes and personal mutations. A browser that previously downloaded member data can retain it. See [access policy](api/usage.md) and [development](development.md).

@@ -28,7 +28,7 @@ Items are `{course_code, section_ids}`. Each course and section must belong to t
 
 `GET /api/profile/courses?status=saved|taking|taken` lists one category. History rows include `term_id`. `PUT /api/profile/courses/{code}` takes `{status, term_id?}`; `DELETE` takes those fields as query parameters. History requires a term in which the course exists. Saved stars are independent of history, so removing a star never deletes a taken-course record.
 
-The API supports adding and removing course history; the current frontend does not expose a connected history page. These records are not imported grades or an official transcript.
+The frontend exposes `/profile/saved`, `/profile/current`, and `/profile/completed`. A course may occur in both history categories, and repeated courses in different terms are independent records. Adding is idempotent. Deleting a course requires the exact status and semester and affects only the caller. Missing catalog offerings return a placeholder with `catalog_unavailable: true`, the original code and term, and an unavailable title; the private record remains removable. These records contain no grades or completeness declaration and do not establish prerequisite fulfillment or an official transcript.
 
 ## Friends
 
@@ -38,9 +38,10 @@ The API supports adding and removing course history; the current frontend does n
 | `POST /api/profile/friends` | `{andrew_id}` creates a pending request |
 | `POST /api/profile/friends/{id}/accept` | Only the recipient can accept |
 | `DELETE /api/profile/friends/{id}` | Either participant can decline/cancel/remove |
-| `POST /api/profile/friend-invites` | Create a seven-day, single-use link; replaces the owner's previous link |
+| `POST /api/profile/friend-invites` | Return `{id, url}` for a seven-day, single-use `/profile/friends?invite=...` link; replaces the owner's previous link |
 | `POST /api/profile/friend-invites/{token}/redeem` | Explicit signed-in acceptance, consumed transactionally |
 | `DELETE /api/profile/friend-invites/{token}` | Owner revokes an invite |
+| `GET /api/profile/friend-visibility` | Read the caller's `{share_courses: boolean}` preference |
 | `PUT /api/profile/friend-visibility` | `{share_courses: boolean}` changes explicit history-sharing consent |
 
 Friend acceptance alone discloses no history. Shared courses are the intersection of both users' taking/taken records in the same term and are returned only when **both** users opted in. Removing a friendship immediately removes that access. Schedules require separately created share links; friendship does not grant schedule access.
