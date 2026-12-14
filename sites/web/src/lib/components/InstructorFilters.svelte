@@ -46,7 +46,7 @@
 </aside>
 
 <style>
-  aside { align-self: start; position: sticky; top: 0; min-width: 0; min-height: calc(100dvh - 141px); border-right: 1px solid var(--color-border); background: var(--color-bg-primary); color: var(--color-fg-black); }
+  aside { align-self: start; position: sticky; top: var(--listing-header-offset, 0px); min-width: 0; height: calc(100dvh - var(--listing-header-offset, 0px) - var(--listing-footer-offset, 0px)); overflow-y: auto; border-right: 1px solid var(--color-border); background: var(--color-bg-primary); color: var(--color-fg-black); }
   .filter-heading { display: flex; align-items: center; justify-content: space-between; padding: 22px 28px; border-bottom: 1px solid var(--color-border); min-height: 90px; }
   h2, legend, h3 { font-size: 18px; line-height: 26px; font-weight: 500; }
   .filter-heading button { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; min-height: 44px; }
@@ -68,6 +68,6 @@
   .course-options input { margin-top: 2px; }
   .clear { margin-top: 8px; font-size: 13px; text-decoration: underline; cursor: pointer; }
   button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
-  @media (max-width: 760px) { aside { position: static; min-height: 0; border-right: 0; border-bottom: 1px solid var(--color-border); } .filter-heading { min-height: 60px; padding: 12px 20px; } fieldset { margin: 20px; } }
+  @media (max-width: 760px) { aside { position: static; height: auto; overflow: visible; min-height: 0; border-right: 0; border-bottom: 1px solid var(--color-border); } .filter-heading { min-height: 60px; padding: 12px 20px; } fieldset { margin: 20px; } }
   @media (pointer: coarse) { select, summary, .seasons label { min-height: 44px; } }
 </style>

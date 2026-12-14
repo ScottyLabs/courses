@@ -19,6 +19,8 @@ The schedule builder and finals interface remain follow-up milestones. `/schedul
 
 ## Search and data access
 
+Course search and the instructor directory share viewport header/footer controls: both are visible at the top, slide out on downward scrolling, and immediately return when scrolling upward. Desktop filter sidebars fit between the visible controls and expand when they hide. Other routes retain normal document layout. Reduced-motion preferences disable the slide animation.
+
 `CourseSearch.svelte` owns the search UI, while `search.ts` parses URL state, normalizes filters, and creates bound search parameters. `catalog-reader.ts` exposes typed reads; `catalog-search.ts` handles ranked search and filter metadata. `catalog-sqlite.ts` connects that reader to `catalog-worker.ts`, which opens SQLite WASM in memory and executes queries away from the main thread.
 
 The shared query in `src/lib/sql/course-search.sql` also powers Rust JSON search. Filter and sort the complete match set before pagination. Keep query values bound, and update shared fixtures when changing behavior. See [course search](api/search.md).

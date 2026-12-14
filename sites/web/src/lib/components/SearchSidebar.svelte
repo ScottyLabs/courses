@@ -120,6 +120,6 @@
   .seasons input { width: 16px; height: 16px; padding: 0; border: 1px solid var(--color-fg-light-gray); border-radius: 4px; color: var(--color-fg-black); }
   .seasons input:checked { background: transparent url('/design/search/checked.svg') center / 16px no-repeat; border-color: transparent; }
   @media (min-width: 761px) and (max-width: 1100px) { aside { width: 320px; } .filters { width: auto; margin-inline: 24px; } .seasons label { gap: 6px; padding: 4px 0; } }
-  @media (min-width: 761px) { aside { position: sticky; top: 0; height: 100dvh; } }
+  @media (min-width: 761px) { aside { position: sticky; top: var(--listing-header-offset, 0px); height: calc(100dvh - var(--listing-header-offset, 0px) - var(--listing-footer-offset, 0px)); } }
   @media (max-width: 760px) { aside { width: 100%; border-right: 0; border-bottom: 1px solid var(--color-border); } .filters { width: auto; margin-inline: 24px; } .filter-scroll { overflow: visible; } }
 </style>
