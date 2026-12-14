@@ -217,41 +217,32 @@ pub async fn saved(
         return Err(bad("Invalid status"));
     }
     let db = user_db(&b)?;
-    if s != "saved" {
-        let history = rows(
-            &db,
-            "SELECT json_object('code',code,'term_id',term_id) FROM saved_courses WHERE owner=? AND status=? ORDER BY term_id DESC,code",
-            vec![val(&u.subject), val(s)],
-        )?;
-        let catalog = b.db(true)?;
-        let mut items = vec![];
-        for entry in history {
-            let code = entry["code"].as_str().unwrap();
-            let term = entry["term_id"].as_str().unwrap();
-            for mut course in rows(
-                &catalog,
-                "SELECT payload_json FROM catalog_courses WHERE code=? AND term_id=?",
-                vec![val(code), val(term)],
-            )? {
-                course["term_id"] = json!(term);
-                items.push(course);
-            }
-        }
-        return Ok(Json(json!(items)));
-    }
-    let mut stmt =
-        db.prepare("SELECT DISTINCT code FROM saved_courses WHERE owner=? AND status=?")?;
-    let codes = stmt
-        .query_map(params![u.subject, s], |r| r.get::<_, String>(0))?
-        .collect::<Result<Vec<_>, _>>()?;
+    let entries = rows(
+        &db,
+        "SELECT json_object('code',code,'term_id',term_id) FROM saved_courses WHERE owner=? AND status=? ORDER BY term_id DESC,code",
+        vec![val(&u.subject), val(s)],
+    )?;
     let catalog = b.db(true)?;
     let mut items = vec![];
-    for code in codes {
-        items.extend(rows(
+    for entry in entries {
+        let code = entry["code"].as_str().unwrap();
+        let term = entry["term_id"].as_str().unwrap();
+        // Keep private records visible when a new release loses an old offering.
+        let mut course = rows(
             &catalog,
-            "SELECT payload_json FROM catalog_courses WHERE code=? AND term_id=''",
-            vec![val(&code)],
-        )?)
+            "SELECT payload_json FROM catalog_courses WHERE code=? AND term_id=?",
+            vec![val(code), val(term)],
+        )?
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| {
+            json!({
+                "code":code,"name":"Course details unavailable","department":"",
+                "units":0,"catalog_unavailable":true
+            })
+        });
+        course["term_id"] = json!(term);
+        items.push(course);
     }
     Ok(Json(json!(items)))
 }
@@ -263,6 +254,16 @@ pub async fn save_course(
 ) -> ApiResult {
     let u = require(user)?;
     let (s, t) = status(&v)?;
+    if s != "saved"
+        && (t.is_empty()
+            || !b.db(true)?.query_row(
+                "SELECT EXISTS(SELECT 1 FROM catalog_terms WHERE id=?)",
+                [t],
+                |r| r.get::<_, bool>(0),
+            )?)
+    {
+        return Err(bad("Select a valid semester for course history"));
+    }
     if rows(
         &b.db(true)?,
         "SELECT payload_json FROM catalog_courses WHERE code=? AND term_id=?",

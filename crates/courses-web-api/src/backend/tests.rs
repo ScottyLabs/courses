@@ -1,5 +1,5 @@
 use super::*;
-pub(super) fn fixture() -> Backend {
+pub(crate) fn fixture() -> Backend {
     let root = std::env::temp_dir().join(format!("courses-test-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&root).unwrap();
     for audience in ["public", "member"] {

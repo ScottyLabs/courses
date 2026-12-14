@@ -149,7 +149,7 @@ pub async fn invite(
         ],
     )?;
     Ok(Json(
-        json!({"id":token,"url":format!("{}/?view=profile&invite={token}",b.origin)}),
+        json!({"id":token,"url":format!("{}/profile/friends?invite={token}",b.origin)}),
     ))
 }
 
@@ -189,6 +189,21 @@ pub async fn redeem_invite(
     tx.execute("DELETE FROM friend_invites WHERE token=?", [token])?;
     tx.commit()?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Read the caller's preference without inferring it from visible intersections.
+pub async fn get_friend_visibility(
+    user: Result<CurrentUser, StatusCode>,
+    Extension(b): Extension<Backend>,
+) -> ApiResult {
+    let user = require(user)?;
+    register_user(&b, &user)?;
+    let shared: bool = user_db(&b)?.query_row(
+        "SELECT share_courses FROM profiles WHERE subject=?",
+        [user.subject],
+        |r| r.get(0),
+    )?;
+    Ok(Json(json!({"share_courses":shared})))
 }
 
 /// A separate opt-in; accepting a friendship never toggles this preference.

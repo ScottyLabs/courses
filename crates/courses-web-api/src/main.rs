@@ -2,6 +2,8 @@
 mod auth;
 mod backend;
 mod catalog_release;
+#[cfg(test)]
+mod profile_http_tests;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -239,7 +241,7 @@ async fn build_app(oidc_config: OidcConfig) -> Result<Router> {
         .route("/api/shared-schedules/{id}", get(backend::shared))
         .route(
             "/api/profile/friend-visibility",
-            axum::routing::put(backend::friend_visibility),
+            get(backend::get_friend_visibility).put(backend::friend_visibility),
         )
         .route(
             "/api/profile/friends",
@@ -343,8 +345,19 @@ async fn health(
 
 /// Login entry point that runs OIDC then returns to the app root
 #[utoipa::path(get, path = "/auth/login", tag = "auth", responses((status = SEE_OTHER)))]
-async fn login() -> Redirect {
-    Redirect::to("/")
+async fn login(
+    axum::extract::Query(q): axum::extract::Query<std::collections::HashMap<String, String>>,
+) -> Redirect {
+    Redirect::to(login_destination(q.get("return_to").map(String::as_str)))
+}
+
+fn login_destination(value: Option<&str>) -> &str {
+    value
+        .filter(|path| {
+            (path.starts_with("/profile?") || path == &"/profile" || path.starts_with("/profile/"))
+                && !path.contains(['\\', '\r', '\n'])
+        })
+        .unwrap_or("/")
 }
 
 /// Clears the session and returns to the app root

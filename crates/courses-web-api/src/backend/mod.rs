@@ -198,7 +198,7 @@ use personal::user_db;
 pub use personal::*;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 mod finals;
 pub use finals::*;
