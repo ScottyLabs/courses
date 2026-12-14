@@ -22,7 +22,7 @@ Sessions are currently in memory and expire after one hour of inactivity. Restar
 | `DELETE /api/schedules/{id}/share` | Revoke the token |
 | `GET /api/shared-schedules/{token}` | Public read-only name, term and course/section IDs; no owner or restricted course fields |
 
-Items are `{course_code, section_ids}`. Each course and section must belong to the term. Names are 1-120 characters; schedules allow at most 50 courses and 20 section IDs per course. Stale saves return 409; reload the saved version before editing again. Anonymous drafts remain local until explicit save after login.
+Items are `{course_code, section_ids}`. Each course and section must belong to the term. Names are 1-120 characters; schedules allow at most 50 courses and 20 section IDs per course. Stale saves return 409; reload the saved version before editing again. The browser builder at `/schedules` requires sign-in and keeps unsaved edits in memory. It uses `?id=` to reopen owned schedules and `?share=` for read-only links. On a 409, edits remain available to download before explicitly loading the latest saved version. Switching schedules or leaving with edits asks before discarding them. Sharing exposes the saved version; later saves update that view. Revoking or deleting makes the link unavailable. Friend relationships and course-sharing consent grant no schedule access.
 
 ## Saved courses and history
 

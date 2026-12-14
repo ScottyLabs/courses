@@ -1,9 +1,10 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { searchScheduleCourses } from '$lib/schedules';
   import { queryCatalog } from '$lib/catalog-sqlite';
   import { matchCourseChoices, type CourseChoice } from '$lib/course-choices';
 
-  let { value = $bindable(''), term, disabled = false }: { value?: string; term: string; disabled?: boolean } = $props();
+  let { value = $bindable(''), term, disabled = false, fullHistory = false }: { value?: string; term: string; disabled?: boolean; fullHistory?: boolean } = $props();
   const id = $props.id();
   let query = $state('');
   let choices = $state<CourseChoice[]>([]);
@@ -17,6 +18,7 @@
 
   $effect(() => {
     const semester = term; retry;
+    if (fullHistory) return;
     let cancelled = false;
     choices = []; loading = true; error = '';
     const selected = untrack(() => value);
@@ -29,6 +31,21 @@
       .catch(() => { if (!cancelled) error = 'Course search could not load.'; })
       .finally(() => { if (!cancelled) loading = false; });
     return () => { cancelled = true; };
+  });
+  $effect(() => {
+    if (!fullHistory) return;
+    const text = query.trim(), semester = term; retry;
+    const controller = new AbortController();
+    choices = []; error = ''; loading = false;
+    if (!text || !semester || value) return;
+    loading = true;
+    const timer = setTimeout(() => {
+      void searchScheduleCourses(text, semester, controller.signal)
+        .then(result => { if (!controller.signal.aborted) choices = result.items; })
+        .catch(() => { if (!controller.signal.aborted) error = 'Course search could not load.'; })
+        .finally(() => { if (!controller.signal.aborted) loading = false; });
+    }, 180);
+    return () => { clearTimeout(timer); controller.abort(); };
   });
   $effect(() => { const selected = value; untrack(() => { if (selected || !open) query = selected; }); });
   function choose(course: CourseChoice) {

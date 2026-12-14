@@ -69,6 +69,19 @@ async fn cookie(store: &MemoryStore, subject: &str, expiry: i64, secret: &str) -
 fn app(b: backend::Backend, store: MemoryStore) -> Router {
     Router::new()
         .route("/auth/status", get(auth::status))
+        .route(
+            "/api/schedules",
+            get(backend::schedules).post(backend::create_schedule),
+        )
+        .route(
+            "/api/schedules/{id}",
+            axum::routing::put(backend::save_schedule).delete(backend::delete_schedule),
+        )
+        .route(
+            "/api/schedules/{id}/share",
+            axum::routing::post(backend::share).delete(backend::revoke_share),
+        )
+        .route("/api/shared-schedules/{id}", get(backend::shared))
         .route("/api/profile/friends/search", get(backend::search_friends))
         .route("/api/profile/friend-link", get(backend::friend_link))
         .route("/api/profile/courses", get(backend::saved))
@@ -476,12 +489,18 @@ async fn validated_http_sessions_isolate_history_and_enforce_mutual_consent() {
 }
 
 #[test]
-fn login_return_paths_are_local_profile_destinations() {
+fn login_return_paths_are_local_profile_and_schedule_destinations() {
     assert_eq!(
         login_destination(Some("/profile/friends?invite=token")),
         "/profile/friends?invite=token"
     );
+    assert_eq!(
+        login_destination(Some("/schedules?id=plan")),
+        "/schedules?id=plan"
+    );
     for path in [
+        "/schedules-other",
+        "/schedules?x=\\attacker",
         "//attacker.test",
         "https://attacker.test",
         "/profile/\\attacker",
@@ -735,6 +754,127 @@ async fn friend_search_requires_a_session_and_returns_only_bounded_profile_match
         .await
         .1[0]["andrew_id"],
         "newcomer"
+    );
+    std::fs::remove_dir_all(&b.catalog).unwrap();
+}
+
+#[tokio::test]
+async fn schedule_http_workflow_enforces_revisions_ownership_and_revocation() {
+    let b = backend::tests::fixture();
+    let store = MemoryStore::default();
+    let alice = cookie(
+        &store,
+        "alice",
+        chrono::Utc::now().timestamp() + 3600,
+        SECRET,
+    )
+    .await;
+    let bob = cookie(&store, "bob", chrono::Utc::now().timestamp() + 3600, SECRET).await;
+    let app = app(b.clone(), store);
+    let origin = Some("https://courses.test");
+    let body = json!({"name":"Fall plan","term_id":"F26"});
+    assert_eq!(
+        call(&app, "GET", "/api/schedules", None, None, Value::Null)
+            .await
+            .0,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        call(
+            &app,
+            "POST",
+            "/api/schedules",
+            Some(&alice),
+            Some("https://other.test"),
+            body.clone()
+        )
+        .await
+        .0,
+        StatusCode::FORBIDDEN
+    );
+    let (status, mut schedule) =
+        call(&app, "POST", "/api/schedules", Some(&alice), origin, body).await;
+    assert_eq!(status, StatusCode::OK);
+    let path = format!("/api/schedules/{}", schedule["id"].as_str().unwrap());
+    schedule["items"] = json!([{"course_code":"15-122","section_ids":["s1"]}]);
+    assert_eq!(
+        call(&app, "PUT", &path, Some(&bob), origin, schedule.clone())
+            .await
+            .0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        call(&app, "PUT", &path, Some(&alice), origin, schedule.clone())
+            .await
+            .0,
+        StatusCode::OK
+    );
+    assert_eq!(
+        call(&app, "PUT", &path, Some(&alice), origin, schedule.clone())
+            .await
+            .0,
+        StatusCode::CONFLICT
+    );
+    let grant_path = format!("{path}/share");
+    assert_eq!(
+        call(&app, "POST", &grant_path, Some(&bob), origin, Value::Null)
+            .await
+            .0,
+        StatusCode::NOT_FOUND
+    );
+    let (_, grant) = call(&app, "POST", &grant_path, Some(&alice), origin, Value::Null).await;
+    let shared_path = format!(
+        "/api/shared-schedules/{}",
+        grant["share_id"].as_str().unwrap()
+    );
+    let (status, shared) = call(&app, "GET", &shared_path, None, None, Value::Null).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(shared["items"], schedule["items"]);
+    assert!(shared.get("owner").is_none());
+    assert!(shared.get("revision").is_none());
+    assert_eq!(
+        call(
+            &app,
+            "DELETE",
+            &grant_path,
+            Some(&alice),
+            origin,
+            Value::Null
+        )
+        .await
+        .0,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        call(&app, "GET", &shared_path, None, None, Value::Null)
+            .await
+            .0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        call(&app, "DELETE", &path, Some(&bob), origin, Value::Null)
+            .await
+            .0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        call(&app, "DELETE", &path, Some(&alice), origin, Value::Null)
+            .await
+            .0,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        call(
+            &app,
+            "GET",
+            "/api/schedules",
+            Some(&alice),
+            None,
+            Value::Null
+        )
+        .await
+        .1,
+        json!([])
     );
     std::fs::remove_dir_all(&b.catalog).unwrap();
 }

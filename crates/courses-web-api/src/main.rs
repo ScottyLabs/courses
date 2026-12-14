@@ -356,7 +356,11 @@ async fn login(
 fn login_destination(value: Option<&str>) -> &str {
     value
         .filter(|path| {
-            (path.starts_with("/profile?") || path == &"/profile" || path.starts_with("/profile/"))
+            (path.starts_with("/profile?")
+                || path == &"/profile"
+                || path.starts_with("/profile/")
+                || path == &"/schedules"
+                || path.starts_with("/schedules?"))
                 && !path.contains(['\\', '\r', '\n'])
         })
         .unwrap_or("/")
