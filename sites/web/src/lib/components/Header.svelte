@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { ChevronRight, LockKeyhole } from '@lucide/svelte';
+	import { ChevronRight, LockKeyhole, User } from '@lucide/svelte';
 	import signOutIcon from '$lib/assets/sign-out.svg';
 	import ThemeToggle from '@/lib/components/ThemeToggle.svelte';
 
@@ -59,7 +59,7 @@
 		aria-current={active ? (pathname === href ? 'page' : 'location') : undefined}
 		class="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap text-fg-gray aria-[current]:text-sky-700"
 	>
-		<img src={`/design/search/nav-${label === 'Courses' ? 'search' : label.toLowerCase()}.svg`} alt="" width="24" height="24" />
+		{#if label === 'Profile'}<User size={24} strokeWidth={1.5} aria-hidden="true" />{:else}<img src={`/design/search/nav-${label === 'Courses' ? 'search' : label.toLowerCase()}.svg`} alt="" width="24" height="24" />{/if}
 		<span class="font-medium">{label}</span>
 		{#if locked}<LockKeyhole size={12} strokeWidth={1.5} aria-label={$loggedIn ? 'Refresh CMU sign-in' : 'Sign in required'} />{/if}
 	</a>
@@ -83,7 +83,7 @@
 		>
 			{@render navLink('/courses', 'Courses')}
 			{@render navLink('/instructors', 'Instructors')}
-			{@render navLink('/profile/saved', 'Saved')}
+			{@render navLink('/profile', 'Profile')}
 			{@render navLink('/schedules', 'Schedules')}
 		</nav>
 		{#if canScrollRight}
