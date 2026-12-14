@@ -9,7 +9,7 @@
 	class="flex min-h-14 flex-wrap items-center justify-between gap-2 border-t-1 border-border bg-bg-secondary px-5 py-2 md:px-8"
 >
 	<div class="text-normal flex flex-col text-sm text-fg-gray">
-		<p class="credit">Designed, developed and maintained with {#if searchPage}<img src="/design/search/heart.png" alt="love" width="20" height="23" />{:else}❤️{/if} by ScottyLabs.</p>
+		<p class="credit">Designed, developed and maintained with <span role="img" aria-label="love">&#x2764;&#xfe0f;</span> by ScottyLabs.</p>
 	</div>
 	<a
 		href="https://git.cmu.dev/ScottyLabs/courses"
@@ -25,7 +25,6 @@
 
 <style>
   .credit { display: flex; align-items: center; gap: 4px; }
-  .credit img { display: inline-block; object-fit: cover; }
   .search-page { min-height: 56px; padding-inline: 34px; }
-  @media (max-width: 760px) { .search-page { padding-inline: 20px; } .credit { display: block; } .credit img { vertical-align: middle; } }
+  @media (max-width: 760px) { .search-page { padding-inline: 20px; } .credit { display: block; } }
 </style>
