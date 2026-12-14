@@ -6,7 +6,7 @@
   import { session, loggedIn, canAccessMemberData, refreshSession } from '$lib/session';
   import { personal, jsonBody, PersonalApiError, type Term } from '$lib/profile';
   import { termLabel } from '$lib/course-offerings';
-  import { scheduleCourse, scheduleContent, type Schedule, type ScheduleCourse } from '$lib/schedules';
+  import { scheduleCourse, scheduleContent, type Schedule, type ScheduleCourse, type FriendSchedule } from '$lib/schedules';
   import { ScheduleAutosaver } from '$lib/schedule-autosave';
   import ProfileCoursePicker from '$lib/components/ProfileCoursePicker.svelte';
   import ScheduleSidebar from '$lib/components/ScheduleSidebar.svelte';
@@ -46,6 +46,51 @@
   let error = $state(''), courseError = $state(''), notice = $state('');
   let conflict = $state(false), retry = $state(0), courseRetry = $state(0);
   let creating = $state(false), name = $state(''), term = $state(''), code = $state('');
+  let friendPrimaryId = $state<string | null>(null), friendSettingsLoaded = $state(false);
+  let friendSharingError = $state(''), friendReadError = $state('');
+  let friendSchedules = $state<FriendSchedule[]>([]), friendRefresh = $state(0);
+  let sharingGeneration = 0;
+  onMount(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') friendRefresh++; };
+    const timer = setInterval(refresh, 30000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { clearInterval(timer); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
+  });
+  $effect(() => {
+    const state = sessionStatus, token = share; friendRefresh;
+    if (state !== 'signed-in' || token) { friendPrimaryId = null; friendSettingsLoaded = false; return; }
+    const controller = new AbortController(), generation = sharingGeneration;
+    void personal<{ schedule_id: string | null }>('/api/profile/schedule-sharing', { signal: controller.signal })
+      .then(settings => { if (!controller.signal.aborted && generation === sharingGeneration) { friendPrimaryId = settings.schedule_id; friendSettingsLoaded = true; friendSharingError = ''; } })
+      .catch(issue => { if (!controller.signal.aborted && generation === sharingGeneration) { friendSettingsLoaded = false; friendSharingError = issue instanceof Error ? issue.message : 'Friend sharing could not load.'; } });
+    return () => controller.abort();
+  });
+  $effect(() => {
+    const semester = courseTerm, state = sessionStatus, token = share; friendRefresh;
+    friendReadError = '';
+    if (!semester || state !== 'signed-in' || token) { friendSchedules = []; return; }
+    const controller = new AbortController();
+    // Clear on a term/session change, retain the view during routine refreshes.
+    untrack(() => { if (friendSchedulesTerm !== semester) friendSchedules = []; });
+    friendSchedulesTerm = semester;
+    void personal<FriendSchedule[]>(`/api/friend-schedules?${new URLSearchParams({ term: semester })}`, { signal: controller.signal })
+      .then(rows => { if (!controller.signal.aborted && JSON.stringify(rows) !== JSON.stringify(untrack(() => friendSchedules))) friendSchedules = rows; })
+      .catch(issue => { if (!controller.signal.aborted) { friendSchedules = []; friendReadError = issue instanceof Error ? issue.message : 'Friend schedules could not load.'; } });
+    return () => controller.abort();
+  });
+  let friendSchedulesTerm = '';
+  function shareWithFriends(enabled: boolean) {
+    if (!draft) return;
+    const id = draft.id;
+    void act(async () => {
+      if (!await flushChanges()) return;
+      sharingGeneration++;
+      const settings = await personal<{ schedule_id: string | null }>(`/api/schedules/${encodeURIComponent(id)}/friend-sharing`, jsonBody('PUT', { enabled }));
+      sharingGeneration++;
+      friendPrimaryId = settings.schedule_id; friendSettingsLoaded = true; friendSharingError = '';
+    });
+  }
   let shareMenu = $state<HTMLDetailsElement>();
   let showSections = $state(false);
   let editingName = $state(false), originalName = '';
@@ -226,6 +271,8 @@
       if (!await flushChanges()) return;
       await personal(`/api/schedules/${encodeURIComponent(id)}`, { method: 'DELETE' });
       schedules = schedules.filter(s => s.id !== id);
+      sharingGeneration++;
+      if (friendPrimaryId === id) friendPrimaryId = null;
       select(null);
       const url = new URL(window.location.href); url.searchParams.delete('id');
       replaceState(url, page.state);
@@ -284,7 +331,7 @@
       <div class="section-heading"><h2>Schedule Calendar</h2></div>
       {#if share}<p class="semester">{termLabel(draft.term_id)}</p>{:else}<label class="semester">Semester<select aria-label="Schedule semester" value={draft.term_id} disabled={!ready} onchange={event => { const element = event.currentTarget; changeTerm(element.value); element.value = draft?.term_id ?? ''; }}>{#each terms as t}<option value={t.id}>{t.label || termLabel(t.id)}</option>{/each}</select></label>{/if}
       <div class="sections-body">
-        <ScheduleSidebar schedule={draft} {courses} readonly={!!share} disabled={!ready} onchange={value => draft = value} />
+        <ScheduleSidebar schedule={draft} {courses} {friendSchedules} readonly={!!share} disabled={!ready} onchange={value => draft = value} />
       </div>
     {/if}
     </div>
@@ -314,12 +361,13 @@
             {:else}<h1 title={draft.name}>{draft.name}</h1>{#if !share}<button class="compact-action" aria-label="Edit name" title="Edit name" disabled={!ready} onclick={editName}><Pencil size={16} aria-hidden="true" /></button>{/if}{/if}
 
           </div>
+          {#if !share}<label class="friend-sharing"><input type="checkbox" checked={friendPrimaryId === draft.id} disabled={!ready || !friendSettingsLoaded} onchange={event => { const checked = event.currentTarget.checked; event.currentTarget.checked = friendPrimaryId === draft?.id; shareWithFriends(checked); }} /> Share with friends</label>{/if}
           <div class="actions">{#if share}<span class="muted">Read only</span>{:else}<span class="save-status muted" role="status">{saveError ? 'Not saved' : saving || dirty ? 'Saving...' : 'Saved'}</span><button disabled={!ready} onclick={remove}>Delete</button>{/if}</div>
         </div>
         {#if !share}
           <div class="course-toolbar">
           <form class="add-course" onsubmit={add}>
-            {#key draft.id}<ProfileCoursePicker bind:value={code} term={draft.term_id} fullHistory disabled={!ready || draft.items.length >= 50} />{/key}
+            {#key draft.id}<ProfileCoursePicker bind:value={code} term={draft.term_id} {friendSchedules} fullHistory disabled={!ready || draft.items.length >= 50} />{/key}
             <button disabled={!ready || !code || draft.items.length >= 50}>Add course</button>
           </form>
               <details class="share-menu" bind:this={shareMenu} ontoggle={event => { if (event.currentTarget.open && !draft?.share_id && ready && !conflict) sharing(false); }}>
@@ -337,6 +385,8 @@
 
       </header>
       <div class="calendar-area">
+        {#if friendSharingError}<p class="muted" role="alert">{friendSharingError} <button onclick={() => friendRefresh++}>Retry friend sharing</button></p>{/if}
+        {#if friendReadError}<p class="muted" role="alert">{friendReadError} <button onclick={() => friendRefresh++}>Retry friend schedules</button></p>{/if}
         {#if courseError}<p class="muted" role="alert">{courseError} <button onclick={() => courseRetry++}>Retry</button></p>{/if}
         <ScheduleListing items={draft.items} {courses} />
       </div>
@@ -364,6 +414,8 @@
   .rename-form { flex: 1; min-width: 100px; max-width: 400px; }
   .rename-form input { width: 100%; font-size: 20px; font-weight: 500; }
   .compact-action { display: grid; place-items: center; flex-shrink: 0; min-width: 36px; padding: 6px; }
+  .friend-sharing { display: flex; flex-direction: row; align-items: center; gap: 7px; font-size: 13px; }
+  .friend-sharing input { accent-color: var(--color-brand); }
   .save-status { width: 76px; text-align: right; }
   .share-menu { position: relative; flex-shrink: 0; }
   .share-menu summary { cursor: pointer; padding: 7px 14px; border: 1px solid var(--color-border-strong); border-radius: 20px; font-size: 13px; list-style: none; }

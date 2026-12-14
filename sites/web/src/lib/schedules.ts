@@ -143,3 +143,5 @@ function layoutEvents(events: CalendarEvent[]) {
 export function clockLabel(minute: number): string {
   return `${Math.floor(minute / 60) % 12 || 12}:${String(minute % 60).padStart(2, "0")}${minute < 720 ? "am" : "pm"}`;
 }
+
+export type FriendSchedule = { friend_id: string; name: string; items: ScheduleItem[] };

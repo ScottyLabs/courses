@@ -35,7 +35,7 @@ Public/member separation gates downloaded bytes. New restricted fields must be e
 
 ## Changes to personal data
 
-Derive the owner from the authenticated principal. Enforce ownership in SQL predicates, exact `Origin` checks on mutations, revision conflicts, and consent checks in the server. Friend acceptance alone must not reveal course history; schedule access requires a separate share link.
+Derive the owner from the authenticated principal. Enforce ownership in SQL predicates, exact `Origin` checks on mutations, revision conflicts, and consent checks in the server. Friend acceptance alone must not reveal course history; schedule access requires an explicit friends-only primary selection respecting directional exclusions, or a separate token link.
 
 Preserve existing personal records. The current schema uses `CREATE TABLE IF NOT EXISTS` and `PRAGMA user_version=3`; a future column change needs a version-aware migration and validation against the previous schema. Never run a catalog importer against the personal database. Back up through SQLite's backup API; see [deployment](deployment.md).
 

@@ -20,6 +20,7 @@ export type Friend = {
   name: string;
   status: "accepted" | "incoming" | "outgoing";
   shared_courses: string[];
+  schedule_hidden?: boolean;
 };
 export type Term = { id: string; label: string };
 

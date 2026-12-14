@@ -22,7 +22,22 @@ Sessions are currently in memory and expire after one hour of inactivity. Restar
 | `DELETE /api/schedules/{id}/share` | Revoke the token |
 | `GET /api/shared-schedules/{token}` | Public read-only name, term and course/section IDs; no owner or restricted course fields |
 
-Items are `{course_code, section_ids}`. Each course and section must belong to the term. Names are 1-120 characters; schedules allow at most 50 courses and 20 section IDs per course. Stale saves return 409; reload the saved version before editing again. The browser builder at `/schedules` requires sign-in and keeps unsaved edits in memory. It uses `?id=` to reopen owned schedules and `?share=` for read-only links. On a 409, edits remain available to download before explicitly loading the latest saved version. Edits autosave after a short pause, with serialized revisioned writes that preserve newer edits during a request. Switching schedules, sharing, and in-app navigation flush pending changes first; failed saves keep the draft visible with a retry action. Reloading or closing the tab while changes are pending uses the browser's unsaved-change prompt. Names become editable through the Edit name action. Ordinary saves preserve the editor, section panel state, and loaded course offerings. Sharing exposes the saved version; later saves update that view. Revoking or deleting makes the link unavailable. Friend relationships and course-sharing consent grant no schedule access.
+Items are `{course_code, section_ids}`. Each course and section must belong to the term. Names are 1-120 characters; schedules allow at most 50 courses and 20 section IDs per course. Stale saves return 409; reload the saved version before editing again. The browser builder at `/schedules` requires sign-in and keeps unsaved edits in memory. It uses `?id=` to reopen owned schedules and `?share=` for read-only links. On a 409, edits remain available to download before explicitly loading the latest saved version. Edits autosave after a short pause, with serialized revisioned writes that preserve newer edits during a request. Switching schedules, sharing, and in-app navigation flush pending changes first; failed saves keep the draft visible with a retry action. Reloading or closing the tab while changes are pending uses the browser's unsaved-change prompt. Names become editable through the Edit name action. Ordinary saves preserve the editor, section panel state, and loaded course offerings. Sharing exposes the saved version; later saves update that view. Revoking or deleting makes the link unavailable. Friend relationships and course-history sharing consent alone grant no schedule access. Friends-only schedule sharing is a separate explicit opt-in, described below.
+
+## Friends-only primary schedules
+
+| Endpoint | Behavior |
+| -- | -- |
+| `GET /api/profile/schedule-sharing` | Caller's `{schedule_id}` or null |
+| `PUT /api/schedules/{id}/friend-sharing` | `{enabled: boolean}` selects this owned schedule as the one primary, or disables it if still selected; returns `{schedule_id}` |
+| `GET /api/friend-schedules?term=F26` | Accepted friends' explicitly selected primary schedules for this term, excluding owners who hid their schedule from the caller |
+| `PUT /api/profile/friends/{id}/schedule-visibility` | `{hidden: boolean}` hides/restores the caller's primary schedule from this accepted friend; returns `{hidden}` |
+
+There is at most one primary schedule per owner across all semesters. Selecting another atomically replaces the previous selection. Deleting the primary schedule clears the selection. Autosaved edits update the shared course and section choices. Disabling an old primary in a stale tab does not disable its replacement. Sharing defaults off for all existing users.
+
+Friend schedule reads return only `{friend_id, name, items}`, where `friend_id` identifies the caller's friendship and items contain course codes and selected section IDs. No owner subject, schedule ID, name, revision, program, or token is returned. Course-history sharing opt-ins are independent; the viewer does not need to share their own schedule. `GET /api/profile/friends` includes `schedule_hidden`, the caller's directional setting for each friendship. Hiding a schedule does not hide the other person's schedule from the caller or remove the friendship. Requests and unrelated users have no access. Removing a friendship immediately removes this access and clears its exclusion records. Settings persist in the private user database.
+
+Token link sharing remains available for any owned schedule and is independent of the single primary selection and per-friend exclusions. Anyone holding an unrevoked link can still use that link. The builder refreshes friend annotations on focus, visibility return, and every 30 seconds while visible; failed reads clear stale annotations and offer retry.
 
 ## Saved courses and history
 
@@ -50,7 +65,7 @@ Friend search requires a validated CMU session. Queries need at least two alphan
 
 The website shares permanent `?add=andrewid` shortcuts. GET does not create a relationship; the signed-in visitor submits an ordinary request and the recipient accepts it. The query identifies the intended recipient, never the caller. The token invitation endpoints remain for compatibility with previously issued seven-day, single-use links.
 
-Friend acceptance alone discloses no history. Shared courses are the intersection of both users' taking/taken records in the same term and are returned only when **both** users opted in. Removing a friendship immediately removes that access. Schedules require separately created share links; friendship does not grant schedule access.
+Friend acceptance alone discloses no history. Shared courses are the intersection of both users' taking/taken records in the same term and are returned only when **both** users opted in. Removing a friendship immediately removes that access. Schedules require an explicit friends-only primary selection or a separately created token link; friendship alone does not grant schedule access.
 
 ## Finals import
 

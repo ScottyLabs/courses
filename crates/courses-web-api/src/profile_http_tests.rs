@@ -82,6 +82,19 @@ fn app(b: backend::Backend, store: MemoryStore) -> Router {
             axum::routing::post(backend::share).delete(backend::revoke_share),
         )
         .route("/api/shared-schedules/{id}", get(backend::shared))
+        .route(
+            "/api/profile/schedule-sharing",
+            get(backend::schedule_sharing),
+        )
+        .route(
+            "/api/schedules/{id}/friend-sharing",
+            axum::routing::put(backend::set_schedule_sharing),
+        )
+        .route("/api/friend-schedules", get(backend::friend_schedules))
+        .route(
+            "/api/profile/friends/{id}/schedule-visibility",
+            axum::routing::put(backend::friend_schedule_visibility),
+        )
         .route("/api/profile/friends/search", get(backend::search_friends))
         .route("/api/profile/friend-link", get(backend::friend_link))
         .route("/api/profile/courses", get(backend::saved))
@@ -874,6 +887,471 @@ async fn schedule_http_workflow_enforces_revisions_ownership_and_revocation() {
         )
         .await
         .1,
+        json!([])
+    );
+    std::fs::remove_dir_all(&b.catalog).unwrap();
+}
+
+#[tokio::test]
+async fn primary_schedules_require_explicit_consent_and_allow_directional_friend_exclusions() {
+    let b = backend::tests::fixture();
+    let store = MemoryStore::default();
+    let expiry = chrono::Utc::now().timestamp() + 3600;
+    let alice = cookie(&store, "alice", expiry, SECRET).await;
+    let bob = cookie(&store, "bob", expiry, SECRET).await;
+    let carol = cookie(&store, "carol", expiry, SECRET).await;
+    let app = app(b.clone(), store);
+    let origin = Some("https://courses.test");
+    for who in [&alice, &bob, &carol] {
+        assert_eq!(
+            call(
+                &app,
+                "GET",
+                "/api/profile/friends",
+                Some(who),
+                None,
+                Value::Null
+            )
+            .await
+            .0,
+            StatusCode::OK
+        );
+    }
+    let (_, request) = call(
+        &app,
+        "POST",
+        "/api/profile/friends",
+        Some(&alice),
+        origin,
+        json!({"andrew_id":"bob"}),
+    )
+    .await;
+    let friend_id = request["id"].as_str().unwrap();
+    let accept = format!("/api/profile/friends/{friend_id}/accept");
+    let visible = "/api/friend-schedules?term=F26";
+    let (_, mut first) = call(
+        &app,
+        "POST",
+        "/api/schedules",
+        Some(&alice),
+        origin,
+        json!({"name":"Primary","term_id":"F26"}),
+    )
+    .await;
+    let first_id = first["id"].as_str().unwrap().to_owned();
+    first["items"] = json!([{"course_code":"15-122","section_ids":["s1"]}]);
+    assert_eq!(
+        call(
+            &app,
+            "PUT",
+            &format!("/api/schedules/{first_id}"),
+            Some(&alice),
+            origin,
+            first.clone()
+        )
+        .await
+        .0,
+        StatusCode::OK
+    );
+    let primary = format!("/api/schedules/{first_id}/friend-sharing");
+    assert_eq!(
+        call(
+            &app,
+            "GET",
+            "/api/profile/schedule-sharing",
+            None,
+            None,
+            Value::Null
+        )
+        .await
+        .0,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        call(&app, "GET", visible, None, None, Value::Null).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        call(
+            &app,
+            "PUT",
+            &primary,
+            Some(&bob),
+            origin,
+            json!({"enabled":true})
+        )
+        .await
+        .0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        call(
+            &app,
+            "PUT",
+            &primary,
+            Some(&alice),
+            Some("https://other.test"),
+            json!({"enabled":true})
+        )
+        .await
+        .0,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        call(
+            &app,
+            "PUT",
+            &primary,
+            Some(&alice),
+            origin,
+            json!({"enabled":"true"})
+        )
+        .await
+        .0,
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(
+        call(
+            &app,
+            "PUT",
+            &primary,
+            Some(&alice),
+            origin,
+            json!({"enabled":true})
+        )
+        .await
+        .0,
+        StatusCode::OK
+    );
+    // Pending requests do not see opted-in schedules.
+    assert_eq!(
+        call(&app, "GET", visible, Some(&bob), None, Value::Null)
+            .await
+            .1,
+        json!([])
+    );
+    assert_eq!(
+        call(&app, "POST", &accept, Some(&bob), origin, Value::Null)
+            .await
+            .0,
+        StatusCode::NO_CONTENT
+    );
+    let (_, shared) = call(&app, "GET", visible, Some(&bob), None, Value::Null).await;
+    assert_eq!(shared[0]["items"], first["items"]);
+    assert_eq!(shared[0]["name"], "alice");
+    assert!(shared[0].get("owner").is_none());
+    assert!(shared[0].get("share_id").is_none());
+    assert!(shared[0].get("schedule_id").is_none());
+    assert_eq!(
+        call(&app, "GET", visible, Some(&carol), None, Value::Null)
+            .await
+            .1,
+        json!([])
+    );
+    assert_eq!(
+        call(
+            &app,
+            "GET",
+            "/api/friend-schedules?term=S27",
+            Some(&bob),
+            None,
+            Value::Null
+        )
+        .await
+        .1,
+        json!([])
+    );
+    let hide = format!("/api/profile/friends/{friend_id}/schedule-visibility");
+    assert_eq!(
+        call(
+            &app,
+            "PUT",
+            &hide,
+            Some(&carol),
+            origin,
+            json!({"hidden":true})
+        )
+        .await
+        .0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        call(
+            &app,
+            "PUT",
+            &hide,
+            Some(&alice),
+            origin,
+            json!({"hidden":true})
+        )
+        .await
+        .0,
+        StatusCode::OK
+    );
+    assert_eq!(
+        call(&app, "GET", visible, Some(&bob), None, Value::Null)
+            .await
+            .1,
+        json!([])
+    );
+    // Hiding Alice's schedule from Bob does not hide Bob's opt-in from Alice.
+    let (_, bob_schedule) = call(
+        &app,
+        "POST",
+        "/api/schedules",
+        Some(&bob),
+        origin,
+        json!({"name":"Bob primary","term_id":"F26"}),
+    )
+    .await;
+    call(
+        &app,
+        "PUT",
+        &format!(
+            "/api/schedules/{}/friend-sharing",
+            bob_schedule["id"].as_str().unwrap()
+        ),
+        Some(&bob),
+        origin,
+        json!({"enabled":true}),
+    )
+    .await;
+    assert_eq!(
+        call(&app, "GET", visible, Some(&alice), None, Value::Null)
+            .await
+            .1[0]["name"],
+        "bob"
+    );
+    let (_, friends) = call(
+        &app,
+        "GET",
+        "/api/profile/friends",
+        Some(&alice),
+        None,
+        Value::Null,
+    )
+    .await;
+    assert_eq!(friends[0]["status"], "accepted");
+    assert_eq!(friends[0]["schedule_hidden"], true);
+    assert_eq!(
+        call(
+            &app,
+            "GET",
+            "/api/profile/friends",
+            Some(&bob),
+            None,
+            Value::Null
+        )
+        .await
+        .1[0]["schedule_hidden"],
+        false
+    );
+    // A token link remains independent of the friends-only exclusion.
+    let (_, grant) = call(
+        &app,
+        "POST",
+        &format!("/api/schedules/{first_id}/share"),
+        Some(&alice),
+        origin,
+        Value::Null,
+    )
+    .await;
+    assert_eq!(
+        call(
+            &app,
+            "GET",
+            &format!(
+                "/api/shared-schedules/{}",
+                grant["share_id"].as_str().unwrap()
+            ),
+            None,
+            None,
+            Value::Null
+        )
+        .await
+        .1["items"],
+        first["items"]
+    );
+    assert_eq!(
+        call(
+            &app,
+            "PUT",
+            &hide,
+            Some(&alice),
+            origin,
+            json!({"hidden":false})
+        )
+        .await
+        .0,
+        StatusCode::OK
+    );
+    assert_eq!(
+        call(&app, "GET", visible, Some(&bob), None, Value::Null)
+            .await
+            .1
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    let (_, second) = call(
+        &app,
+        "POST",
+        "/api/schedules",
+        Some(&alice),
+        origin,
+        json!({"name":"Replacement","term_id":"F26"}),
+    )
+    .await;
+    let second_id = second["id"].as_str().unwrap();
+    let second_primary = format!("/api/schedules/{second_id}/friend-sharing");
+    call(
+        &app,
+        "PUT",
+        &second_primary,
+        Some(&alice),
+        origin,
+        json!({"enabled":true}),
+    )
+    .await;
+    // There is only one primary, and disabling the previous one cannot disable its replacement.
+    call(
+        &app,
+        "PUT",
+        &primary,
+        Some(&alice),
+        origin,
+        json!({"enabled":false}),
+    )
+    .await;
+    assert_eq!(
+        call(
+            &app,
+            "GET",
+            "/api/profile/schedule-sharing",
+            Some(&alice),
+            None,
+            Value::Null
+        )
+        .await
+        .1["schedule_id"],
+        second_id
+    );
+    let (_, shared) = call(&app, "GET", visible, Some(&bob), None, Value::Null).await;
+    assert_eq!(shared.as_array().unwrap().len(), 1);
+    assert_eq!(shared[0]["items"], json!([]));
+    // Selection and exclusions survive reopening the private database.
+    call(
+        &app,
+        "PUT",
+        &hide,
+        Some(&alice),
+        origin,
+        json!({"hidden":true}),
+    )
+    .await;
+    let reopened = backend::Backend::open(
+        b.catalog.clone(),
+        b.catalog.join("users.sqlite"),
+        b.origin.clone(),
+    )
+    .unwrap();
+    assert_eq!(
+        backend::schedule_sharing(
+            Ok(auth::CurrentUser {
+                subject: "alice".into(),
+                name: "alice".into(),
+                groups: vec![],
+                andrew_id: "alice".into()
+            }),
+            Extension(reopened.clone())
+        )
+        .await
+        .unwrap()
+        .0["schedule_id"],
+        second_id
+    );
+    assert_eq!(
+        backend::friend_schedules(
+            Ok(auth::CurrentUser {
+                subject: "bob".into(),
+                name: "bob".into(),
+                groups: vec![],
+                andrew_id: "bob".into()
+            }),
+            Extension(reopened),
+            axum::extract::Query(std::collections::HashMap::from([(
+                "term".into(),
+                "F26".into()
+            )]))
+        )
+        .await
+        .unwrap()
+        .0,
+        json!([])
+    );
+    call(
+        &app,
+        "DELETE",
+        &format!("/api/schedules/{second_id}"),
+        Some(&alice),
+        origin,
+        Value::Null,
+    )
+    .await;
+    assert_eq!(
+        call(
+            &app,
+            "GET",
+            "/api/profile/schedule-sharing",
+            Some(&alice),
+            None,
+            Value::Null
+        )
+        .await
+        .1["schedule_id"],
+        Value::Null
+    );
+    call(
+        &app,
+        "PUT",
+        &primary,
+        Some(&alice),
+        origin,
+        json!({"enabled":true}),
+    )
+    .await;
+    call(
+        &app,
+        "PUT",
+        &hide,
+        Some(&alice),
+        origin,
+        json!({"hidden":false}),
+    )
+    .await;
+    assert_eq!(
+        call(&app, "GET", visible, Some(&bob), None, Value::Null)
+            .await
+            .1
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    call(
+        &app,
+        "DELETE",
+        &format!("/api/profile/friends/{friend_id}"),
+        Some(&alice),
+        origin,
+        Value::Null,
+    )
+    .await;
+    assert_eq!(
+        call(&app, "GET", visible, Some(&bob), None, Value::Null)
+            .await
+            .1,
         json!([])
     );
     std::fs::remove_dir_all(&b.catalog).unwrap();

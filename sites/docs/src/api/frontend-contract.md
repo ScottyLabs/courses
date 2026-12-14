@@ -1,6 +1,6 @@
 # Frontend API contract
 
-The active frontend uses browser SQLite for catalog reads and same-origin HTTP for session status, saved courses, semester history, friends, invitations, and course-sharing preferences. Schedule building and finals are server-side workflows with no connected frontend interface yet. See [frontend](../frontend.md) and [feature status](../features.md).
+The active frontend uses browser SQLite for catalog reads and same-origin HTTP for session status, saved courses, semester history, friends, invitations, and course-sharing preferences. Schedule building uses revisioned autosave and private HTTP endpoints, including explicit primary schedule sharing with friends and per-friend exclusions. Finals remain a server-side workflow with no connected frontend interface yet. See [frontend](../frontend.md) and [feature status](../features.md).
 
 ## Contract sources
 

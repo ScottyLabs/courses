@@ -46,6 +46,15 @@
     catch (issue) { error = issue instanceof Error ? issue.message : 'The request failed. Please retry.'; }
     finally { busy = false; }
   }
+  async function hideSchedule(friend: Friend, hidden: boolean) {
+    if (busy) return;
+    busy = true; error = ''; message = '';
+    try {
+      await personal(`/api/profile/friends/${encodeURIComponent(friend.id)}/schedule-visibility`, jsonBody('PUT', { hidden }));
+      friends = friends.map(item => item.id === friend.id ? { ...item, schedule_hidden: hidden } : item);
+    } catch (issue) { error = issue instanceof Error ? issue.message : 'Schedule visibility could not change.'; }
+    finally { busy = false; }
+  }
   function request(event: SubmitEvent) {
     event.preventDefault();
     if (!andrew) return;
@@ -106,6 +115,7 @@
             {#if group === 'accepted'}<p><BookOpen size={18} class="inline" /> Shared courses</p>
               {#if friend.shared_courses.length}<div class="shared">{#each friend.shared_courses as code}<a href={`/courses/${encodeURIComponent(code)}`}>{code}</a>{/each}</div>{:else}<p class="profile-placeholder">No shared courses.</p>{/if}
             {/if}
+            {#if group === 'accepted'}<label class="sharing friend-schedule-setting"><input type="checkbox" checked={friend.schedule_hidden ?? false} disabled={busy} aria-label={`Hide my schedule from ${friend.name}`} onchange={event => { const checked = event.currentTarget.checked; event.currentTarget.checked = friend.schedule_hidden ?? false; void hideSchedule(friend, checked); }} /> Hide my schedule</label>{/if}
             <div class="profile-controls">
               {#if group === 'incoming'}<button disabled={busy} onclick={() => act(async () => { await personal(`/api/profile/friends/${encodeURIComponent(friend.id)}/accept`, { method: 'POST' }); }, 'Friend request accepted.')}>Accept</button>{/if}
               <button disabled={busy} onclick={() => act(async () => { await personal(`/api/profile/friends/${encodeURIComponent(friend.id)}`, { method: 'DELETE' }); }, group === 'accepted' ? 'Friend removed.' : 'Request removed.')}>{group === 'incoming' ? 'Decline' : group === 'outgoing' ? 'Cancel request' : 'Remove friend'}</button>
@@ -124,6 +134,7 @@
   .share-link-controls label { flex: 1; min-width: min(100%, 260px); }
   .friends-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .sharing { flex-direction: row; align-items: center; gap: 10px; margin-top: 20px; }
+  .friend-schedule-setting { font-size: 13px; margin-top: 12px; }
   .group-title { margin: 20px 0 12px; }
   .friend-card { padding: 20px; }
   .friend-identity { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }

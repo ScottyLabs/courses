@@ -240,6 +240,19 @@ async fn build_app(oidc_config: OidcConfig) -> Result<Router> {
         )
         .route("/api/shared-schedules/{id}", get(backend::shared))
         .route(
+            "/api/profile/schedule-sharing",
+            get(backend::schedule_sharing),
+        )
+        .route(
+            "/api/schedules/{id}/friend-sharing",
+            axum::routing::put(backend::set_schedule_sharing),
+        )
+        .route("/api/friend-schedules", get(backend::friend_schedules))
+        .route(
+            "/api/profile/friends/{id}/schedule-visibility",
+            axum::routing::put(backend::friend_schedule_visibility),
+        )
+        .route(
             "/api/profile/friend-visibility",
             get(backend::get_friend_visibility).put(backend::friend_visibility),
         )

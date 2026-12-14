@@ -1,4 +1,4 @@
-//! Mutual friendship consent. Relationships never implicitly disclose schedules.
+//! Mutual friendship consent. Schedule visibility requires a separate explicit opt-in.
 use super::*;
 use chrono::Utc;
 
@@ -21,6 +21,10 @@ pub async fn friends(
         Ok(json!({"id":r.get::<_,String>(0)?,"name":r.get::<_,String>(4)?,"status":if accepted {"accepted"} else if from==user.subject {"outgoing"} else {"incoming"},"shared_courses":[]}))
     })?.collect::<Result<Vec<_>,_>>()?;
     for friend in &mut list {
+        friend["schedule_hidden"] = json!(db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM friend_schedule_exclusions WHERE friendship_id=? AND owner=?)",
+            params![friend["id"].as_str().unwrap(), user.subject], |r| r.get::<_, bool>(0),
+        )?);
         if friend["status"] != "accepted" {
             continue;
         }

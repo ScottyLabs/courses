@@ -74,7 +74,9 @@ CREATE TABLE IF NOT EXISTS final_imports(owner TEXT NOT NULL,term_id TEXT NOT NU
 CREATE TABLE IF NOT EXISTS profiles(subject TEXT PRIMARY KEY,andrew_id TEXT NOT NULL UNIQUE,name TEXT NOT NULL,share_courses INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS friendships(id TEXT PRIMARY KEY,pair TEXT NOT NULL UNIQUE,requester TEXT NOT NULL,recipient TEXT NOT NULL,accepted INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS friend_invites(token TEXT PRIMARY KEY,owner TEXT NOT NULL,expires_at INTEGER NOT NULL);
-PRAGMA user_version=3;")?;
+CREATE TABLE IF NOT EXISTS friend_schedule_shares(owner TEXT PRIMARY KEY,schedule_id TEXT NOT NULL UNIQUE REFERENCES schedules(id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS friend_schedule_exclusions(friendship_id TEXT NOT NULL REFERENCES friendships(id) ON DELETE CASCADE,owner TEXT NOT NULL,PRIMARY KEY(friendship_id,owner));
+PRAGMA user_version=4;")?;
         Ok(Self {
             catalog,
             snapshot_ids: Arc::new([OnceLock::new(), OnceLock::new()]),
@@ -207,3 +209,6 @@ mod friend_search;
 mod friends;
 pub use friend_search::search_friends;
 pub use friends::*;
+
+mod friend_schedules;
+pub use friend_schedules::*;

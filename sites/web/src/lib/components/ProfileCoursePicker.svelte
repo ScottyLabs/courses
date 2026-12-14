@@ -1,10 +1,11 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import type { FriendSchedule } from '$lib/schedules';
   import { searchScheduleCourses } from '$lib/schedules';
   import { queryCatalog } from '$lib/catalog-sqlite';
   import { matchCourseChoices, type CourseChoice } from '$lib/course-choices';
 
-  let { value = $bindable(''), term, disabled = false, fullHistory = false }: { value?: string; term: string; disabled?: boolean; fullHistory?: boolean } = $props();
+  let { value = $bindable(''), term, disabled = false, fullHistory = false, friendSchedules = [] }: { value?: string; term: string; disabled?: boolean; fullHistory?: boolean; friendSchedules?: FriendSchedule[] } = $props();
   const id = $props.id();
   let query = $state('');
   let choices = $state<CourseChoice[]>([]);
@@ -78,10 +79,12 @@
       {:else if !matches.length}<p role="status">No matching courses{term ? ' in this semester' : ''}.</p>{/if}
       <ul id={`${id}-results`} role="listbox" aria-label="Matching courses">
         {#each matches as course, index (course.code)}
+          {@const classmates = friendSchedules.filter(friend => friend.items.some(item => item.course_code === course.code))}
           <li id={`${id}-option-${index}`} role="option" aria-selected={active === index}>
             <button type="button" tabindex="-1" class:active={active === index} onpointerdown={event => event.preventDefault()} onclick={() => choose(course)}>
               <span><strong>{course.code}</strong> {course.name}</span>
               <small>{course.department}</small>
+              {#if classmates.length}<small>{classmates.map(friend => friend.name).join(', ')}</small>{/if}
             </button>
           </li>
         {/each}

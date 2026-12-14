@@ -1,8 +1,8 @@
 <script lang="ts">
   import { clockLabel, minutes } from '$lib/schedules';
-  import type { Schedule, ScheduleCourse } from '$lib/schedules';
-  let { schedule, courses, readonly = false, disabled = false, onchange }: {
-    schedule: Schedule; courses: ScheduleCourse[]; readonly?: boolean; disabled?: boolean;
+  import type { Schedule, ScheduleCourse, FriendSchedule } from '$lib/schedules';
+  let { schedule, courses, readonly = false, disabled = false, friendSchedules = [], onchange }: {
+    schedule: Schedule; courses: ScheduleCourse[]; friendSchedules?: FriendSchedule[]; readonly?: boolean; disabled?: boolean;
     onchange?: (schedule: Schedule) => void;
   } = $props();
   function sectionDescription(section: ScheduleCourse['sections'][number]) {
@@ -17,19 +17,23 @@
 <div class="course-sections">
   {#each schedule.items as item, index (item.course_code)}
     {@const course = courses.find(c => c.code === item.course_code)}
+    {@const classmates = friendSchedules.filter(friend => friend.items.some(i => i.course_code === item.course_code))}
     <section class="course-selection color-{index % 5}">
       <div class="course-title"><a href={`/courses/${encodeURIComponent(item.course_code)}`}>{item.course_code}</a>
         {#if !readonly}<button disabled={disabled} aria-label={`Remove ${item.course_code}`} onclick={() => onchange?.({ ...schedule, items: schedule.items.filter(i => i.course_code !== item.course_code) })}>×</button>{/if}</div>
       <p title={course?.name}>{course?.name || 'Course details unavailable'}</p>
+      {#if classmates.length}<p class="course-friends" title={classmates.map(friend => friend.name).join(', ')}>{classmates.map(friend => friend.name).join(', ')}</p>{/if}
       <details open>
         <summary>Sections{#if item.section_ids.length} · {course?.sections.filter(section => item.section_ids.includes(section.id)).map(section => section.label).join(', ') || `${item.section_ids.length} selected`}{/if}</summary>
       <div class="section-grid">
       {#each course?.sections ?? [] as section (section.id)}
         {#if !readonly || item.section_ids.includes(section.id)}
+          {@const sectionFriends = classmates.filter(friend => friend.items.some(i => i.course_code === item.course_code && i.section_ids.includes(section.id)))}
           <label class="section-option" class:selected={item.section_ids.includes(section.id)} title={sectionDescription(section)}>
             {#if !readonly}<input type="checkbox" checked={item.section_ids.includes(section.id)} disabled={disabled || (!item.section_ids.includes(section.id) && item.section_ids.length >= 20)} onchange={() => toggle(item.course_code, section.id)} />{/if}
             <span class="section-content"><strong>{section.label}</strong>{#if section.kind}<span class="section-kind"> · {section.kind}</span>{/if}
               {#each section.meetings as meeting}<small>{meeting.days.join('') || 'Days TBA'} {minutes(meeting.startsAt) !== null && minutes(meeting.endsAt) !== null ? `${clockLabel(minutes(meeting.startsAt)!)}-${clockLabel(minutes(meeting.endsAt)!)}` : 'Time TBA'}</small>{:else}<small>Time TBA</small>{/each}
+              {#if sectionFriends.length}<small class="section-friends">{sectionFriends.map(friend => friend.name).join(', ')}</small>{/if}
               <span class="sr-only"> {sectionDescription(section)}</span></span>
           </label>
         {/if}
@@ -61,6 +65,8 @@
   .section-option.selected { border-color: var(--color-brand); }
   .section-option strong { overflow-wrap: anywhere; }
   .section-content { min-width: 0; }
+  .course-friends { color: var(--color-fg-gray); }
+  .section-friends { color: var(--color-brand); font-weight: 600; overflow-wrap: anywhere; }
   .section-kind { font-size: 10px; color: var(--color-fg-gray); }
   input { margin-top: 3px; width: 12px; height: 12px; flex-shrink: 0; accent-color: var(--color-brand); }
   @media (pointer: coarse) { .section-option { min-height: 44px; } .course-title button { min-width: 44px; min-height: 44px; } }
