@@ -25,35 +25,35 @@
 			<ChevronRight class="size-5" />
 		</button>
 		<a
-			href="/profile/saved"
+			href="/profile/saved" aria-current={page.url.pathname === '/profile/saved' ? 'page' : undefined}
 			aria-label="Saved Courses"
 			class="cursor-pointer px-3 py-3 md:px-6 md:py-3.5 transition-colors duration-200 hover:bg-border"
 		>
 			<BookmarkPlus class="size-5 text-gray-500" />
 		</a>
 		<a
-			href="/profile/current"
+			href="/profile/current" aria-current={page.url.pathname === '/profile/current' ? 'page' : undefined}
 			aria-label="Currently Taking"
 			class="cursor-pointer px-3 py-3 md:px-6 md:py-3.5 transition-colors duration-200 hover:bg-border"
 		>
 			<Calendar class="size-5 text-gray-500" />
 		</a>
 		<a
-			href="/profile/completed"
+			href="/profile/completed" aria-current={page.url.pathname === '/profile/completed' ? 'page' : undefined}
 			aria-label="Courses Taken"
 			class="cursor-pointer px-3 py-3 md:px-6 md:py-3.5 transition-colors duration-200 hover:bg-border"
 		>
 			<Check class="size-5 text-gray-500" />
 		</a>
 		<a
-			href="/schedules"
+			href="/schedules" aria-current={page.url.pathname === '/schedules' ? 'page' : undefined}
 			aria-label="Schedule"
 			class="cursor-pointer px-3 py-3 md:px-6 md:py-3.5 transition-colors duration-200 hover:bg-border"
 		>
 			<CalendarPlus class="size-5 text-gray-500" />
 		</a>
 		<a
-			href="/profile/friends"
+			href="/profile/friends" aria-current={page.url.pathname === '/profile/friends' ? 'page' : undefined}
 			aria-label="Friends"
 			class="cursor-pointer px-3 py-3 md:px-6 md:py-3.5 transition-colors duration-200 hover:bg-border"
 		>
@@ -64,7 +64,7 @@
 	<div class="justify-inital flex min-w-0 flex-col border-b border-border py-4 md:min-w-64 md:border-r md:border-b-0 md:py-6 lg:min-w-80 text-fg-black" class:profile-below={showingSaved}>
 		<div class="px-5 md:px-6" class:profile-summary={showingSaved}>
 			<div class="flex flex-row items-center justify-between">
-				<div class="text-lg">Profile</div>
+				<a href="/profile" class="text-lg">Profile</a>
 				<button aria-expanded={!hidden} aria-label={hidden ? "Show profile menu" : "Hide profile menu"} onclick={toggleHidden} class="flex cursor-pointer flex-row justify-end">
 					<span class="text-semibold text-sm">Hide</span>
 					<ChevronLeft class="size-5" />
@@ -81,7 +81,7 @@
 		</div>
 		<div>
 			<a
-				href="/profile/saved"
+				href="/profile/saved" aria-current={page.url.pathname === '/profile/saved' ? 'page' : undefined}
 				class:profile-summary={showingSaved}
 				class="flex w-full cursor-pointer flex-row items-center gap-3 px-5 py-3 md:gap-2 md:px-6 transition-colors duration-200 hover:bg-border"
 			>
@@ -89,28 +89,28 @@
 				<span>Saved Courses</span>
 			</a>
 			<a
-				href="/profile/current"
+				href="/profile/current" aria-current={page.url.pathname === '/profile/current' ? 'page' : undefined}
 				class="flex w-full cursor-pointer flex-row items-center gap-3 px-5 py-3 md:gap-2 md:px-6 transition-colors duration-200 hover:bg-border"
 			>
 				<Calendar class="size-5 text-gray-500" />
 				<span>Currently Taking</span>
 			</a>
 			<a
-				href="/profile/completed"
+				href="/profile/completed" aria-current={page.url.pathname === '/profile/completed' ? 'page' : undefined}
 				class="flex w-full cursor-pointer flex-row items-center gap-3 px-5 py-3 md:gap-2 md:px-6 transition-colors duration-200 hover:bg-border"
 			>
 				<Check class="size-5 text-gray-500" />
 				<span>Courses Taken</span>
 			</a>
 			<a
-				href="/schedules"
+				href="/schedules" aria-current={page.url.pathname === '/schedules' ? 'page' : undefined}
 				class="flex w-full cursor-pointer flex-row items-center gap-3 px-5 py-3 md:gap-2 md:px-6 transition-colors duration-200 hover:bg-border"
 			>
 				<CalendarPlus class="size-5 text-gray-500" />
 				<span>Schedule</span>
 			</a>
 			<a
-				href="/profile/friends"
+				href="/profile/friends" aria-current={page.url.pathname === '/profile/friends' ? 'page' : undefined}
 				class="flex w-full cursor-pointer flex-row items-center gap-3 px-5 py-3 md:gap-2 md:px-6 transition-colors duration-200 hover:bg-border"
 			>
 				<Users class="size-5 text-gray-500" />
@@ -121,6 +121,8 @@
 {/if}
 
 <style>
+  a[aria-current="page"] { background: var(--color-border); }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--color-brand); outline-offset: -3px; }
 	@media (width < 48rem) {
 		.profile-below,
 		.profile-compact {

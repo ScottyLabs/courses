@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import { LockKeyhole } from '@lucide/svelte';
   import { session, refreshSession } from '$lib/session';
   let { message, compact = false }: { message: string; compact?: boolean } = $props();
@@ -9,7 +10,7 @@
   {#if $session.status === 'signed-in'}
     <span>Refresh your CMU sign-in to {message}. <button onclick={refreshSession}>Recheck sign-in</button></span>
   {:else}
-    <span><a href="/auth/login" data-sveltekit-reload>Sign in with CMU</a> to {message}.</span>
+    <span><a href={`/auth/login?${new URLSearchParams({ return_to: page.url.pathname + page.url.search })}`} data-sveltekit-reload>Sign in with CMU</a> to {message}.</span>
   {/if}
 </p>
 

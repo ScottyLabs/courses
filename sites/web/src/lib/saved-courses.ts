@@ -1,3 +1,5 @@
+import { refreshSession } from "./session.ts";
+
 const storageKey = "cmucourses-saved";
 
 export function readLocalSaved(): string[] {
@@ -23,9 +25,18 @@ export async function loadSaved(member: boolean, signal: AbortSignal): Promise<s
     cache: "no-store",
     signal,
   });
-  if (!response.ok) throw new Error("Saved courses could not be loaded. Please retry.");
+  if (response.status === 401) void refreshSession();
+  if (!response.ok) {
+    throw new Error(
+      response.status === 401
+        ? "Your session expired. Sign in with CMU to continue."
+        : "Saved courses could not be loaded. Please retry.",
+    );
+  }
   const items: unknown = await response.json();
-  if (!Array.isArray(items)) throw new Error("Saved courses could not be read.");
+  if (!Array.isArray(items)) {
+    throw new TypeError("Saved courses could not be read.");
+  }
   return items.flatMap((item: unknown) =>
     typeof item === "object" && item !== null && "code" in item && typeof item.code === "string"
       ? [item.code]
@@ -54,5 +65,28 @@ export async function setSaved(code: string, save: boolean, member: boolean, sig
         }
       : {}),
   });
-  if (!response.ok) throw new Error("The course could not be saved. Please retry.");
+  if (response.status === 401) void refreshSession();
+  if (!response.ok) {
+    throw new Error(
+      response.status === 401
+        ? "Your session expired. Sign in with CMU to continue."
+        : "The course could not be saved. Please retry.",
+    );
+  }
+}
+
+export function removeLocalSaved(code: string) {
+  localStorage.setItem(
+    storageKey,
+    JSON.stringify(readLocalSaved().filter((item) => item !== code)),
+  );
+}
+
+/** Explicit import is resumable: failed and unattempted codes remain local. */
+export async function importLocalSaved(signal?: AbortSignal) {
+  for (const code of readLocalSaved()) {
+    // eslint-disable-next-line no-await-in-loop -- Clear each successful import before attempting the next, so failures remain resumable.
+    await setSaved(code, true, true, signal);
+    removeLocalSaved(code);
+  }
 }
