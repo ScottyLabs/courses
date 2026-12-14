@@ -3,6 +3,7 @@
   import { session } from '$lib/session';
   import { personal, jsonBody, type Friend } from '$lib/profile';
   import { User, BookOpen, Link, Plus, X } from '@lucide/svelte';
+  import FriendPicker from '$lib/components/FriendPicker.svelte';
   import '$lib/profile.css';
   let friends = $state<Friend[]>([]);
   let sharing = $state(false);
@@ -47,6 +48,7 @@
   }
   function request(event: SubmitEvent) {
     event.preventDefault();
+    if (!andrew) return;
     void act(async () => { await personal('/api/profile/friends', jsonBody('POST', { andrew_id: andrew })); andrew = ''; }, 'Friend request sent.');
   }
   async function showLink() {
@@ -79,8 +81,8 @@
       <button disabled={busy || loading} onclick={() => revision++}>Refresh friends and sharing</button>
     </div>
     <form class="profile-controls" onsubmit={request}>
-      <label>Andrew ID<input bind:value={andrew} required maxlength="64" pattern={'[A-Za-z0-9_\\-]+'} placeholder="Your friend's Andrew ID" /></label>
-      <button disabled={busy || loading}><Plus size={16} class="inline" /> Add Friend</button>
+      <FriendPicker bind:value={andrew} {revision} disabled={busy || loading} />
+      <button disabled={busy || loading || !andrew}><Plus size={16} class="inline" /> Add Friend</button>
       <button type="button" disabled={busy || loading} onclick={showLink}><Link size={16} class="inline" /> Share Link</button>
     </form>
     {#if shareLink}

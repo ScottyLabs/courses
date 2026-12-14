@@ -68,6 +68,8 @@ async fn cookie(store: &MemoryStore, subject: &str, expiry: i64, secret: &str) -
 
 fn app(b: backend::Backend, store: MemoryStore) -> Router {
     Router::new()
+        .route("/auth/status", get(auth::status))
+        .route("/api/profile/friends/search", get(backend::search_friends))
         .route("/api/profile/friend-link", get(backend::friend_link))
         .route("/api/profile/courses", get(backend::saved))
         .route(
@@ -569,5 +571,170 @@ async fn permanent_friend_links_are_stable_and_only_create_requests_after_explic
     .1;
     assert_eq!(incoming[0]["status"], "incoming");
     assert_eq!(incoming[0]["shared_courses"], json!([]));
+    std::fs::remove_dir_all(&b.catalog).unwrap();
+}
+
+#[tokio::test]
+async fn friend_search_requires_a_session_and_returns_only_bounded_profile_matches() {
+    let b = backend::tests::fixture();
+    let db = rusqlite::Connection::open(b.catalog.join("users.sqlite")).unwrap();
+    for (subject, id, name) in [
+        ("alice-sub", "alice", "Alice Smith"),
+        ("alice-other", "asmith", "Alice Smith"),
+        ("bob-sub", "bobby", "Robert Jones"),
+        ("carla-sub", "carla", "Carla Brown"),
+        ("etash-sub", "etashj", "Etash Jhanji"),
+    ] {
+        db.execute(
+            "INSERT INTO profiles(subject,andrew_id,name) VALUES(?,?,?)",
+            rusqlite::params![subject, id, name],
+        )
+        .unwrap();
+    }
+    for i in 0..20 {
+        db.execute(
+            "INSERT INTO profiles(subject,andrew_id,name) VALUES(?,?,?)",
+            rusqlite::params![
+                format!("alex-sub-{i}"),
+                format!("alex{i}"),
+                format!("Alex Person {i}")
+            ],
+        )
+        .unwrap();
+    }
+    db.execute_batch("INSERT INTO friendships VALUES('f1','p1','owner','alice-sub',1); INSERT INTO friendships VALUES('f2','p2','owner','bob-sub',0); INSERT INTO friendships VALUES('f3','p3','carla-sub','owner',0);").unwrap();
+    let store = MemoryStore::default();
+    let expiry = (chrono::Utc::now() + chrono::Duration::hours(1)).timestamp();
+    let owner = cookie(&store, "owner", expiry, SECRET).await;
+    let newcomer = cookie(&store, "newcomer", expiry, SECRET).await;
+    let forged = cookie(&store, "owner", expiry, "wrong-key").await;
+    let app = app(b.clone(), store);
+    let path = "/api/profile/friends/search?q=alice";
+    for session in [None, Some(forged.as_str())] {
+        assert_eq!(
+            call(&app, "GET", path, session, None, Value::Null).await.0,
+            StatusCode::UNAUTHORIZED
+        );
+    }
+    for query in [
+        "etashj",
+        "ETASHJ",
+        "etash",
+        "etasj",
+        "jhanji%20etash",
+        "etahs%20jhanji",
+    ] {
+        let result = call(
+            &app,
+            "GET",
+            &format!("/api/profile/friends/search?q={query}"),
+            Some(&owner),
+            None,
+            Value::Null,
+        )
+        .await;
+        assert_eq!(result.0, StatusCode::OK);
+        assert_eq!(result.1[0]["andrew_id"], "etashj", "{query}");
+        let fields: Vec<_> = result.1[0]
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(fields, vec!["andrew_id", "name", "status"]);
+    }
+    let duplicate_names = call(&app, "GET", path, Some(&owner), None, Value::Null)
+        .await
+        .1;
+    assert_eq!(duplicate_names.as_array().unwrap().len(), 2);
+    assert_eq!(duplicate_names[0]["andrew_id"], "alice");
+    assert_eq!(duplicate_names[0]["status"], "accepted");
+    assert_eq!(duplicate_names[1]["status"], Value::Null);
+    for (query, status) in [("bobby", "outgoing"), ("carla", "incoming")] {
+        assert_eq!(
+            call(
+                &app,
+                "GET",
+                &format!("/api/profile/friends/search?q={query}"),
+                Some(&owner),
+                None,
+                Value::Null
+            )
+            .await
+            .1[0]["status"],
+            status
+        );
+    }
+    for query in ["", "a", "owner", "%25", "unrelated"] {
+        assert_eq!(
+            call(
+                &app,
+                "GET",
+                &format!("/api/profile/friends/search?q={query}"),
+                Some(&owner),
+                None,
+                Value::Null
+            )
+            .await
+            .1,
+            json!([])
+        );
+    }
+    assert_eq!(
+        call(
+            &app,
+            "GET",
+            "/api/profile/friends/search?q=alex",
+            Some(&owner),
+            None,
+            Value::Null
+        )
+        .await
+        .1
+        .as_array()
+        .unwrap()
+        .len(),
+        8
+    );
+    assert_eq!(
+        call(
+            &app,
+            "GET",
+            &format!("/api/profile/friends/search?q={}", "a".repeat(81)),
+            Some(&owner),
+            None,
+            Value::Null
+        )
+        .await
+        .0,
+        StatusCode::BAD_REQUEST
+    );
+    // Normal sign-in status registers the validated identity, without a Friends visit.
+    assert_eq!(
+        call(
+            &app,
+            "GET",
+            "/auth/status",
+            Some(&newcomer),
+            None,
+            Value::Null
+        )
+        .await
+        .1["can_access_member_catalog"],
+        true
+    );
+    assert_eq!(
+        call(
+            &app,
+            "GET",
+            "/api/profile/friends/search?q=newcomer",
+            Some(&owner),
+            None,
+            Value::Null
+        )
+        .await
+        .1[0]["andrew_id"],
+        "newcomer"
+    );
     std::fs::remove_dir_all(&b.catalog).unwrap();
 }

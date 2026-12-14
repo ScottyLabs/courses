@@ -255,6 +255,7 @@ async fn build_app(oidc_config: OidcConfig) -> Result<Router> {
             "/api/profile/friends/{id}",
             axum::routing::delete(backend::remove_friend),
         )
+        .route("/api/profile/friends/search", get(backend::search_friends))
         .route("/api/profile/friend-link", get(backend::friend_link))
         .route(
             "/api/profile/friend-invites",

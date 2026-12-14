@@ -115,7 +115,15 @@ pub struct SessionInfo {
 pub async fn status(
     claims: Option<OidcClaims<GroupClaims>>,
     user: Result<CurrentUser, StatusCode>,
+    backend: Option<Extension<crate::backend::Backend>>,
 ) -> Json<SessionInfo> {
+    // Register verified sign-ins so people can be found before visiting Friends.
+    // A directory write failure must not revoke an otherwise valid CMU session.
+    if let (Ok(current), Some(Extension(backend))) = (&user, backend)
+        && let Err(error) = crate::backend::register_user(&backend, current)
+    {
+        tracing::warn!(status = %error.0, "Could not update the signed-in profile directory");
+    }
     Json(SessionInfo {
         name: claims.as_ref().map(display_name),
         can_access_member_catalog: user.is_ok(),
@@ -171,7 +179,7 @@ mod tests {
     async fn anonymous_session_status_is_a_successful_signed_out_response() {
         use axum::response::IntoResponse;
 
-        let response = status(None, Err(StatusCode::UNAUTHORIZED))
+        let response = status(None, Err(StatusCode::UNAUTHORIZED), None)
             .await
             .into_response();
         assert_eq!(response.status(), StatusCode::OK);
@@ -215,7 +223,7 @@ mod tests {
             assert_eq!(user.subject, "stable-subject");
             assert_eq!(user.name, "Test Member");
             assert!(
-                status(Some(claims), Ok(user))
+                status(Some(claims), Ok(user), None)
                     .await
                     .0
                     .can_access_member_catalog

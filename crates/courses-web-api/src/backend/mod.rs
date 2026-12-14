@@ -203,5 +203,7 @@ pub(crate) mod tests;
 mod finals;
 pub use finals::*;
 
+mod friend_search;
 mod friends;
+pub use friend_search::search_friends;
 pub use friends::*;

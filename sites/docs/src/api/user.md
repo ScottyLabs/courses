@@ -6,7 +6,7 @@ Except for read-only schedule share links, endpoints below require a valid sessi
 
 `USER_DB_PATH` overrides `DATABASE_PATH`; otherwise local development uses `data/private/users.sqlite`. Kennel provisions `DATABASE_PATH` when `scottylabs.sqlite.enable` is set. SQLite uses WAL, a five-second busy timeout and a process mutex for personal writes. The current server is intended for one service instance per personal database.
 
-Ownership keys are the OIDC subject, never a browser-supplied user ID. A validated session from the configured CMU sign-in provider establishes membership. The app does not add an email-domain or `email_verified` check; the provider controls admission. Project groups control administrative capabilities. The profile directory uses the issuer's email local part when present, then preferred username, then subject. UserInfo metadata is used only when its subject matches the ID token. Users must sign in once before Andrew-ID requests can find them.
+Ownership keys are the OIDC subject, never a browser-supplied user ID. A validated session from the configured CMU sign-in provider establishes membership. The app does not add an email-domain or `email_verified` check; the provider controls admission. Project groups control administrative capabilities. The profile directory uses the issuer's email local part when present, then preferred username, then subject. UserInfo metadata is used only when its subject matches the ID token. Verified sign-ins register/update the profile directory. Search covers users of this site, not the university-wide directory; historical users become searchable after their next session refresh.
 
 Sessions are currently in memory and expire after one hour of inactivity. Restart requires signing in again but does not remove saved data. OIDC callback state is handled by the existing relay flow. Production cookies are Secure and SameSite=Lax.
 
@@ -35,6 +35,7 @@ The frontend exposes `/profile/saved`, `/profile/current`, and `/profile/complet
 | Endpoint | Behavior |
 | -- | -- |
 | `GET /api/profile/friend-link` | Return the caller's permanent `{url}` shortcut using their server-derived Andrew ID |
+| `GET /api/profile/friends/search?q=...` | Fuzzy lookup by name or Andrew ID; at least two alphanumeric characters, at most eight results |
 | `GET /api/profile/friends` | Accepted friends plus incoming/outgoing requests |
 | `POST /api/profile/friends` | `{andrew_id}` creates a pending request |
 | `POST /api/profile/friends/{id}/accept` | Only the recipient can accept |
@@ -44,6 +45,8 @@ The frontend exposes `/profile/saved`, `/profile/current`, and `/profile/complet
 | `DELETE /api/profile/friend-invites/{token}` | Owner revokes an invite |
 | `GET /api/profile/friend-visibility` | Read the caller's `{share_courses: boolean}` preference |
 | `PUT /api/profile/friend-visibility` | `{share_courses: boolean}` changes explicit history-sharing consent |
+
+Friend search requires a validated CMU session. Queries need at least two alphanumeric characters and allow at most 80 characters and eight words. Results contain only `{andrew_id, name, status}`, where status is null, `accepted`, `incoming`, or `outgoing` relative to the caller. The caller is excluded. Exact IDs rank first, followed by partial names/IDs and small spelling or transposition errors. Duplicate names are distinguished by Andrew ID. No subject IDs, contact details, courses, or sharing preferences are returned. Selecting a result still uses the existing exact-ID friend-request endpoint.
 
 The website shares permanent `?add=andrewid` shortcuts. GET does not create a relationship; the signed-in visitor submits an ordinary request and the recipient accepts it. The query identifies the intended recipient, never the caller. The token invitation endpoints remain for compatibility with previously issued seven-day, single-use links.
 
