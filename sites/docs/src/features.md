@@ -13,7 +13,7 @@ This describes the code on `main`, not a guarantee that a particular deployment 
 | Schedules and sharing | Create/open/edit/delete schedules, choose courses and sections, weekly calendar with overlaps, autosave, explicit name editing, compact collapsible section choices, revision recovery, read-only share/revoke links, one primary friends-only schedule, per-friend hiding and section annotations | Owner-scoped CRUD, revisions, section validation, share/revoke endpoints exist |
 | Taking/taken history | Add/remove and filter current/taken courses by semester, preserving repeats | Owner-scoped per-term history API |
 | Friends and invitations | Incoming/outgoing requests, accept/decline/remove, invitation links, sharing settings | Accepted friendship plus mutual opt-in required for same-term course intersection |
-| Finals | No connected route page | Private per-term SIO calendar import, read, delete endpoints exist |
+| Finals | Interface deferred until S27 finals are available; existing imports may be supported, with no historical backfill planned | Private per-term SIO calendar import, read, delete endpoints exist |
 | Program requirements | No connected route page | Available Stellic trees through JSON; not included in browser snapshots |
 
 ## Data limits
@@ -24,3 +24,9 @@ This describes the code on `main`, not a guarantee that a particular deployment 
 - Requirement trees are references, not a degree-completion evaluator. Transcript import, prerequisite fulfillment, substitutions, and double-counting certification are not implemented.
 - There is no authoritative university-wide finals feed. The API uses a user's own calendar import.
 - Sessions are in memory. Personal SQLite storage supports one service instance per database.
+
+## Remaining work
+
+Prioritize production rollout checks and real-account testing of profiles, friendships, and schedules. In particular, verify primary schedule replacement, selected-section annotations, directional friend exclusions, and independent token links with two CMU accounts. Fixture/browser checks and middleware tests do not replace those checks. Complete personal endpoint OpenAPI/type coverage as a separate maintenance task.
+
+Finals are deferred until S27 exam data is available. The agreed future location is `/schedules/finals`, with Schedule and Finals tabs under Schedules. Do not scrape or backfill past finals; preserve and inspect existing private imports when that work resumes. Program requirement trees remain reference data with no dedicated browser workflow; degree audits and transcript import remain outside the agreed scope.
