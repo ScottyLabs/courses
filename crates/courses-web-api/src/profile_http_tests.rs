@@ -68,6 +68,7 @@ async fn cookie(store: &MemoryStore, subject: &str, expiry: i64, secret: &str) -
 
 fn app(b: backend::Backend, store: MemoryStore) -> Router {
     Router::new()
+        .route("/api/profile/friend-link", get(backend::friend_link))
         .route("/api/profile/courses", get(backend::saved))
         .route(
             "/api/profile/courses/{code}",
@@ -486,4 +487,87 @@ fn login_return_paths_are_local_profile_destinations() {
     ] {
         assert_eq!(login_destination(Some(path)), "/");
     }
+}
+
+#[tokio::test]
+async fn permanent_friend_links_are_stable_and_only_create_requests_after_explicit_submission() {
+    let b = backend::tests::fixture();
+    let store = MemoryStore::default();
+    let expires = (chrono::Utc::now() + chrono::Duration::hours(1)).timestamp();
+    let alice = cookie(&store, "alice", expires, SECRET).await;
+    let bob = cookie(&store, "bob", expires, SECRET).await;
+    let app = app(b.clone(), store);
+    let path = "/api/profile/friend-link";
+    assert_eq!(
+        call(&app, "GET", path, None, None, Value::Null).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    let first = call(&app, "GET", path, Some(&alice), None, Value::Null).await;
+    assert_eq!(first.0, StatusCode::OK);
+    assert_eq!(
+        first.1["url"],
+        "https://courses.test/profile/friends?add=alice"
+    );
+    assert_eq!(
+        call(&app, "GET", path, Some(&alice), None, Value::Null)
+            .await
+            .1,
+        first.1
+    );
+    assert_eq!(
+        call(
+            &app,
+            "GET",
+            "/api/profile/friend-link?andrew_id=bob",
+            Some(&alice),
+            None,
+            Value::Null
+        )
+        .await
+        .1,
+        first.1
+    );
+    assert_eq!(
+        call(&app, "GET", path, Some(&bob), None, Value::Null)
+            .await
+            .1["url"],
+        "https://courses.test/profile/friends?add=bob"
+    );
+    assert_eq!(
+        call(
+            &app,
+            "GET",
+            "/api/profile/friends",
+            Some(&alice),
+            None,
+            Value::Null
+        )
+        .await
+        .1,
+        json!([])
+    );
+    let pending = call(
+        &app,
+        "POST",
+        "/api/profile/friends",
+        Some(&bob),
+        Some("https://courses.test"),
+        json!({"andrew_id":"alice"}),
+    )
+    .await;
+    assert_eq!(pending.0, StatusCode::OK);
+    assert_eq!(pending.1["status"], "outgoing");
+    let incoming = call(
+        &app,
+        "GET",
+        "/api/profile/friends",
+        Some(&alice),
+        None,
+        Value::Null,
+    )
+    .await
+    .1;
+    assert_eq!(incoming[0]["status"], "incoming");
+    assert_eq!(incoming[0]["shared_courses"], json!([]));
+    std::fs::remove_dir_all(&b.catalog).unwrap();
 }

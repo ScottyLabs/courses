@@ -34,6 +34,7 @@ The frontend exposes `/profile/saved`, `/profile/current`, and `/profile/complet
 
 | Endpoint | Behavior |
 | -- | -- |
+| `GET /api/profile/friend-link` | Return the caller's permanent `{url}` shortcut using their server-derived Andrew ID |
 | `GET /api/profile/friends` | Accepted friends plus incoming/outgoing requests |
 | `POST /api/profile/friends` | `{andrew_id}` creates a pending request |
 | `POST /api/profile/friends/{id}/accept` | Only the recipient can accept |
@@ -43,6 +44,8 @@ The frontend exposes `/profile/saved`, `/profile/current`, and `/profile/complet
 | `DELETE /api/profile/friend-invites/{token}` | Owner revokes an invite |
 | `GET /api/profile/friend-visibility` | Read the caller's `{share_courses: boolean}` preference |
 | `PUT /api/profile/friend-visibility` | `{share_courses: boolean}` changes explicit history-sharing consent |
+
+The website shares permanent `?add=andrewid` shortcuts. GET does not create a relationship; the signed-in visitor submits an ordinary request and the recipient accepts it. The query identifies the intended recipient, never the caller. The token invitation endpoints remain for compatibility with previously issued seven-day, single-use links.
 
 Friend acceptance alone discloses no history. Shared courses are the intersection of both users' taking/taken records in the same term and are returned only when **both** users opted in. Removing a friendship immediately removes that access. Schedules require separately created share links; friendship does not grant schedule access.
 

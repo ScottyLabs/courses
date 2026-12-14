@@ -128,6 +128,19 @@ pub async fn remove_friend(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// A public identifier shortcut, not a credential or preauthorized friendship.
+pub async fn friend_link(
+    user: Result<CurrentUser, StatusCode>,
+    Extension(b): Extension<Backend>,
+) -> ApiResult {
+    let user = require(user)?;
+    register_user(&b, &user)?;
+    let mut url = reqwest::Url::parse(&format!("{}/profile/friends", b.origin))
+        .map_err(|_| bad("Invalid application origin"))?;
+    url.query_pairs_mut().append_pair("add", &user.andrew_id);
+    Ok(Json(json!({"url":url.as_str()})))
+}
+
 pub async fn invite(
     user: Result<CurrentUser, StatusCode>,
     Extension(b): Extension<Backend>,
