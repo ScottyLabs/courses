@@ -37,6 +37,7 @@ for course in page["items"]:
 for route in [
     "/api/instructors",
     "/api/schedules",
+    "/api/degree-plan",
     "/api/profile/friends",
     "/api/profile/schedule-sharing",
     f"/api/friend-schedules?term={term}",

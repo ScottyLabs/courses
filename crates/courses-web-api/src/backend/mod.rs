@@ -69,6 +69,7 @@ impl Backend {
         db.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS schedules(id TEXT PRIMARY KEY,owner TEXT NOT NULL,payload TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1,share_id TEXT UNIQUE);
 CREATE INDEX IF NOT EXISTS schedule_owner ON schedules(owner);
+CREATE TABLE IF NOT EXISTS degree_plans(owner TEXT PRIMARY KEY,payload TEXT NOT NULL,revision INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS saved_courses(owner TEXT NOT NULL,code TEXT NOT NULL,status TEXT NOT NULL,term_id TEXT NOT NULL DEFAULT '',PRIMARY KEY(owner,code,status,term_id));
 CREATE TABLE IF NOT EXISTS final_imports(owner TEXT NOT NULL,term_id TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(owner,term_id));
 CREATE TABLE IF NOT EXISTS profiles(subject TEXT PRIMARY KEY,andrew_id TEXT NOT NULL UNIQUE,name TEXT NOT NULL,share_courses INTEGER NOT NULL DEFAULT 0);
@@ -76,7 +77,7 @@ CREATE TABLE IF NOT EXISTS friendships(id TEXT PRIMARY KEY,pair TEXT NOT NULL UN
 CREATE TABLE IF NOT EXISTS friend_invites(token TEXT PRIMARY KEY,owner TEXT NOT NULL,expires_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS friend_schedule_shares(owner TEXT PRIMARY KEY,schedule_id TEXT NOT NULL UNIQUE REFERENCES schedules(id) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS friend_schedule_exclusions(friendship_id TEXT NOT NULL REFERENCES friendships(id) ON DELETE CASCADE,owner TEXT NOT NULL,PRIMARY KEY(friendship_id,owner));
-PRAGMA user_version=4;")?;
+PRAGMA user_version=5;")?;
         Ok(Self {
             catalog,
             snapshot_ids: Arc::new([OnceLock::new(), OnceLock::new()]),
@@ -192,7 +193,9 @@ mod snapshots;
 pub use snapshots::{
     binary, gzip_binary, member_binary, member_gzip_binary, member_version, version,
 };
+mod degree_plan;
 mod personal;
+pub use degree_plan::*;
 mod search;
 
 pub use catalog::*;

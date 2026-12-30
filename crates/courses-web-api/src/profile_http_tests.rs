@@ -70,6 +70,10 @@ fn app(b: backend::Backend, store: MemoryStore) -> Router {
     Router::new()
         .route("/auth/status", get(auth::status))
         .route(
+            "/api/degree-plan",
+            get(backend::degree_plan).put(backend::save_degree_plan),
+        )
+        .route(
             "/api/schedules",
             get(backend::schedules).post(backend::create_schedule),
         )
@@ -767,6 +771,69 @@ async fn friend_search_requires_a_session_and_returns_only_bounded_profile_match
         .await
         .1[0]["andrew_id"],
         "newcomer"
+    );
+    std::fs::remove_dir_all(&b.catalog).unwrap();
+}
+
+#[tokio::test]
+async fn degree_plan_is_private_and_rejects_stale_or_invalid_replacements() {
+    let b = backend::tests::fixture();
+    let store = MemoryStore::default();
+    let expiry = chrono::Utc::now().timestamp() + 3600;
+    let alice = cookie(&store, "alice", expiry, SECRET).await;
+    let bob = cookie(&store, "bob", expiry, SECRET).await;
+    let app = app(b.clone(), store);
+    let origin = Some("https://courses.test");
+    let path = "/api/degree-plan";
+    let body = json!({
+        "revision":0, "start":2026, "programs":["700:42"], "units":360,
+        "courses":[{"code":"15-122","term":"S30"}],
+        "goals":[{"label":"Core","codes":["15-122","15-150"],"count":1}]
+    });
+    assert_eq!(
+        call(&app, "GET", path, None, None, Value::Null).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        call(&app, "PUT", path, Some(&alice), None, body.clone())
+            .await
+            .0,
+        StatusCode::FORBIDDEN
+    );
+    let (status, mut plan) = call(&app, "PUT", path, Some(&alice), origin, body.clone()).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(plan["revision"], 1);
+    assert_eq!(
+        call(&app, "GET", path, Some(&bob), None, Value::Null).await,
+        (StatusCode::OK, Value::Null)
+    );
+    assert_eq!(
+        call(&app, "PUT", path, Some(&alice), origin, body).await.0,
+        StatusCode::CONFLICT
+    );
+    for term in ["F30", "S26", "X26", "M2"] {
+        let mut invalid = plan.clone();
+        invalid["courses"][0]["term"] = json!(term);
+        assert_eq!(
+            call(&app, "PUT", path, Some(&alice), origin, invalid)
+                .await
+                .0,
+            StatusCode::BAD_REQUEST
+        );
+    }
+    plan["courses"][0]["term"] = json!("M30");
+    let (status, updated) = call(&app, "PUT", path, Some(&alice), origin, plan.clone()).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(updated["revision"], 2);
+    assert_eq!(
+        call(&app, "PUT", path, Some(&alice), origin, plan).await.0,
+        StatusCode::CONFLICT
+    );
+    assert_eq!(
+        call(&app, "GET", path, Some(&alice), None, Value::Null)
+            .await
+            .1,
+        updated
     );
     std::fs::remove_dir_all(&b.catalog).unwrap();
 }

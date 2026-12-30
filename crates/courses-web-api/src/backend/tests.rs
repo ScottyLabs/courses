@@ -87,7 +87,7 @@ PRAGMA user_version=3;"#,
         assert_eq!(
             db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
                 .unwrap(),
-            4
+            5
         );
         assert_eq!(snapshot(&db), before);
         assert_eq!(

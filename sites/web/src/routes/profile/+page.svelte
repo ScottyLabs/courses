@@ -5,7 +5,7 @@
     { href: '/profile/saved', title: 'Saved Courses', description: 'Keep courses to revisit and import browser saves into your account.' },
     { href: '/profile/current', title: 'Currently Taking', description: 'Record the courses you are taking, with their semester.' },
     { href: '/profile/completed', title: 'Courses Taken', description: 'Maintain your course history, including repeated courses.' },
-    { href: '/schedules', title: 'Schedules', description: 'Build a weekly schedule and share a read-only link.' },
+    { href: '/schedules', title: 'Schedules', description: 'Build a weekly schedule or plan four years of degree requirements.' },
     { href: '/profile/friends', title: 'Friends', description: 'Manage requests, invitations, and sharing courses in common.' }
   ];
 </script>

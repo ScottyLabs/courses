@@ -227,6 +227,10 @@ async fn build_app(oidc_config: OidcConfig) -> Result<Router> {
         .route("/api/programs", get(backend::programs))
         .route("/api/programs/{id}", get(backend::program))
         .route(
+            "/api/degree-plan",
+            get(backend::degree_plan).put(backend::save_degree_plan),
+        )
+        .route(
             "/api/schedules",
             get(backend::schedules).post(backend::create_schedule),
         )
@@ -373,6 +377,7 @@ fn login_destination(value: Option<&str>) -> &str {
                 || path == &"/profile"
                 || path.starts_with("/profile/")
                 || path == &"/schedules"
+                || path == &"/schedules/degree"
                 || path.starts_with("/schedules?"))
                 && !path.contains(['\\', '\r', '\n'])
         })

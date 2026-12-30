@@ -9,6 +9,7 @@
   import { scheduleCourse, scheduleContent, type Schedule, type ScheduleCourse, type FriendSchedule } from '$lib/schedules';
   import { ScheduleAutosaver } from '$lib/schedule-autosave';
   import ProfileCoursePicker from '$lib/components/ProfileCoursePicker.svelte';
+  import PlannedCourses from '$lib/components/PlannedCourses.svelte';
   import ScheduleSidebar from '$lib/components/ScheduleSidebar.svelte';
   import ScheduleListing from '$lib/components/ScheduleListing.svelte';
   import SignInNotice from '$lib/components/SignInNotice.svelte';
@@ -300,9 +301,14 @@
   }
   function add(event: SubmitEvent) {
     event.preventDefault();
-    if (!draft || !code || draft.items.length >= 50) return;
-    if (draft.items.some(i => i.course_code === code)) { error = 'That course is already in this schedule.'; return; }
-    draft = { ...draft, items: [...draft.items, { course_code: code, section_ids: [] }] }; code = ''; showSections = true;
+    addCourse(code);
+  }
+  function addCourse(selected: string) {
+    if (!draft || !selected || draft.items.length >= 50) return;
+    if (draft.items.some(i => i.course_code === selected)) { error = 'That course is already in this schedule.'; return; }
+    draft = { ...draft, items: [...draft.items, { course_code: selected, section_ids: [] }] };
+    if (code === selected) code = '';
+    showSections = true;
   }
   function downloadDraft() {
     const blob = new Blob([JSON.stringify($state.snapshot(draft), null, 2)], { type: 'application/json' });
@@ -316,6 +322,7 @@
 <main class="profile-page schedules-page" class:resizing={!!resizeStart} style:--sidebar-width={`${sidebarWidth}px`} aria-busy={loading || busy}>
   <aside class="schedule-sidebar" class:sections-open={showSections}>
     <div class="sidebar-heading"><h1>{share ? 'Shared schedule' : 'Schedules'}</h1>{#if ready}<button onclick={startNew}>New</button>{/if}{#if draft || $loggedIn}<button class="mobile-sections" aria-expanded={showSections} onclick={() => showSections = !showSections}>{showSections ? 'Calendar' : 'Options'}</button>{/if}</div>
+    {#if !share && $loggedIn}<a class="degree-link" href="/schedules/degree">Four-year degree plan <span aria-hidden="true">&rarr;</span></a>{/if}
     <div class="sidebar-controls">
     {#if !share && $loggedIn && !loading}
       <label>Schedule<select aria-label="Schedule" value={draft?.id ?? ''} disabled={busy} onchange={event => switchSchedule(event.currentTarget.value)}><option value="">Select schedule</option>{#each schedules as s (s.id)}<option value={s.id}>{s.name} · {termLabel(s.term_id)}</option>{/each}</select></label>
@@ -380,6 +387,7 @@
                 </div>
               </details>
           </div>
+          <PlannedCourses schedule={draft} disabled={!ready} add={addCourse} />
         {/if}
         <div class="summary"><span>{draft.items.length} {draft.items.length === 1 ? 'course' : 'courses'}</span><span>{units.toLocaleString(undefined, { maximumFractionDigits: 1 })} units</span>{#if hours !== null}<span>{hours.toFixed(1)} hrs/week</span>{/if}{#if courseLoading}<span role="status">Loading sections...</span>{/if}</div>
 
@@ -403,6 +411,8 @@
   .schedule-sidebar { padding: 24px; background: var(--color-bg-primary); border-right: 1px solid var(--color-border); min-width: 0; }
   .sidebar-heading, .section-heading, .builder-title, .actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .sidebar-heading { margin-bottom: 20px; }
+  .degree-link { display: flex; justify-content: space-between; align-items: center; color: var(--color-brand); font-size: 14px; font-weight: 500; padding: 8px 0; margin-bottom: 12px; }
+  .degree-link:hover { text-decoration: underline; }
   .create-form { display: grid; gap: 12px; margin-top: 20px; }
   .section-heading { margin-top: 24px; border-top: 1px solid var(--color-border); padding-top: 24px; }
   .semester { margin: 8px 0 16px; color: var(--color-fg-gray); font-size: 13px; }
