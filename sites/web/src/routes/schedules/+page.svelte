@@ -12,6 +12,7 @@
   import PlannedCourses from '$lib/components/PlannedCourses.svelte';
   import ScheduleSidebar from '$lib/components/ScheduleSidebar.svelte';
   import ScheduleListing from '$lib/components/ScheduleListing.svelte';
+  import ScheduleOptimizer from '$lib/components/ScheduleOptimizer.svelte';
   import SignInNotice from '$lib/components/SignInNotice.svelte';
   import '$lib/profile.css';
 
@@ -396,7 +397,14 @@
         {#if friendSharingError}<p class="muted" role="alert">{friendSharingError} <button onclick={() => friendRefresh++}>Retry friend sharing</button></p>{/if}
         {#if friendReadError}<p class="muted" role="alert">{friendReadError} <button onclick={() => friendRefresh++}>Retry friend schedules</button></p>{/if}
         {#if courseError}<p class="muted" role="alert">{courseError} <button onclick={() => courseRetry++}>Retry</button></p>{/if}
-        <ScheduleListing items={draft.items} {courses} />
+        {#if share || !draft.items.length || courseLoading || courseError}
+          <ScheduleListing items={draft.items} {courses} />
+        {:else}
+          {#key draft.id}
+            <ScheduleOptimizer items={draft.items} {courses} disabled={!ready || conflict}
+              onapply={items => { if (draft) draft.items = items; }} />
+          {/key}
+        {/if}
       </div>
     {:else if !loading && !error && $loggedIn}<p class="muted">{schedules.length ? 'Select a schedule or create one.' : 'Create your first schedule.'}</p>{/if}
   </section>

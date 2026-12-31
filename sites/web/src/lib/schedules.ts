@@ -1,5 +1,9 @@
 import { decodeCourseDetails } from "./course-details.ts";
-import { decodeCourseOffering, type CourseSection } from "./course-offerings.ts";
+import {
+  decodeCourseOffering,
+  type CourseMeeting,
+  type CourseSection,
+} from "./course-offerings.ts";
 import { personal } from "./profile.ts";
 
 export type ScheduleItem = { course_code: string; section_ids: string[] };
@@ -67,6 +71,13 @@ export function minutes(time: string): number | null {
     minute = Number(match[2]);
   return hour < 24 && minute < 60 ? hour * 60 + minute : null;
 }
+export function meetingTime(meeting: CourseMeeting) {
+  const start = minutes(meeting.startsAt);
+  const end = minutes(meeting.endsAt);
+  const days = [...new Set(meeting.days.map((day) => weekDays.indexOf(day)))];
+  if (start === null || end === null || end <= start) return null;
+  return { start, end, days };
+}
 export type CalendarEvent = {
   key: string;
   code: string;
@@ -88,12 +99,11 @@ export function calendarEvents(items: ScheduleItem[], courses: ScheduleCourse[])
     for (const section of course?.sections ?? []) {
       if (!item.section_ids.includes(section.id)) continue;
       section.meetings.forEach((meeting, index) => {
-        const start = minutes(meeting.startsAt);
-        const end = minutes(meeting.endsAt);
-        if (start === null || end === null || end <= start) return;
-        for (const day of new Set(
-          meeting.days.map((d) => weekDays.indexOf(d)).filter((d) => d >= 0),
-        )) {
+        const time = meetingTime(meeting);
+        if (!time) return;
+        const { start, end, days } = time;
+        for (const day of days) {
+          if (day < 0) continue;
           events.push({
             key: `${item.course_code}-${section.id}-${index}-${day}`,
             code: item.course_code,

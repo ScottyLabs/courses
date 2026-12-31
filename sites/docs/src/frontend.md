@@ -41,6 +41,12 @@ Profile navigation follows the desktop sidebar and mobile section layout with no
 
 The server enforces access to member bytes and personal mutations. A browser that previously downloaded member data can retain it. See [access policy](api/usage.md) and [development](development.md).
 
+## Optimize sections
+
+Add courses to a semester schedule and select **Optimize sections** to preview a week without overlaps. The planner chooses one section of each listed type per course, such as a lecture and a recitation. Every meeting needs a known day, start and end. Back-to-back meetings are allowed.
+
+By default, the planner keeps as many current choices as possible. Set preferences for class days, start times and gaps to rank the combinations that fit. A bounded backtracking search tries the section types with the fewest options first. If it reaches its limit, the preview flags the best result found so far. **Apply sections** updates the draft and triggers autosave. **Cancel** restores the original calendar.
+
 ## Schedule friends
 
 The schedule header has a Share with friends checkbox. Checking it selects the current schedule as the owner's single primary across all semesters; selecting another replaces it. This preference is stored separately from revisioned schedule content, so routine autosaves cannot undo it. Share still generates/reuses an independent read-only token link. Friend schedule reads require accepted friendship, an explicit owner selection, a matching semester, and no owner exclusion for that friendship. Names appear in matching course search suggestions and course cards, with names beside selected sections. Refreshes retain the editor and calendar DOM; errors clear friend annotations with a retry action. Friend schedules never enter browser catalog storage.
