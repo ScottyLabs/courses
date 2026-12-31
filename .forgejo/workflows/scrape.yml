@@ -37,7 +37,14 @@ jobs:
           SCRAPE_MODE: ${{ inputs.mode }}
           COOKIE_HEADER: ${{ inputs.cookie_header }}
           CANVAS_TOKEN: ${{ inputs.canvas_token }}
-        run: nix develop --command cargo run --release -p courses-scraper -- --mode "$SCRAPE_MODE"
+        run: |
+          set -eu
+          nix develop --command cargo run --release -p courses-scraper -- --mode "$SCRAPE_MODE"
+          # A fresh checkout has no program exports. Keep every published audit
+          # in the member catalog on course-only releases as well as full runs.
+          if [ "$SCRAPE_MODE" = courses ]; then
+            nix develop --command cargo run --release -p courses-scraper -- --mode programs --concurrency 4
+          fi
 
       - name: Build, verify and publish SQLite catalogs
         if: inputs.mode == 'courses' || inputs.mode == 'all'

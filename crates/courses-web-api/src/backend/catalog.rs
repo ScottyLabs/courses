@@ -109,7 +109,7 @@ pub async fn programs(
 ) -> ApiResult {
     let items = rows(
         &b.db(audience(&user)?)?,
-        "SELECT json_object('id',id,'name',name,'audit_name',json_extract(payload_json,'$.audit_name')) FROM programs WHERE instr(lower(name),?)>0 ORDER BY name,id",
+        "SELECT json_object('id',id,'name',name,'audit_name',json_extract(payload_json,'$.audit_name'),'root_name',json_extract(payload_json,'$.tree.screen_name'),'program_type',json_extract(payload_json,'$.program_type')) FROM programs WHERE instr(lower(name),?)>0 ORDER BY name,id",
         vec![val(&q
             .get("search")
             .cloned()

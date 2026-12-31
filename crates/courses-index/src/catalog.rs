@@ -19,6 +19,7 @@ mod geneds;
 mod instructors;
 mod normalize;
 mod pagerank;
+mod programs;
 mod search;
 mod syllabi;
 struct Catalog {

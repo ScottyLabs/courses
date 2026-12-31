@@ -174,6 +174,12 @@ for audience in ["public", "member"]:
         assert db.execute("SELECT count(*) FROM programs").fetchone()[0] == 0
         if "syllabus_links" in report:
             assert db.execute("SELECT count(*) FROM catalog_syllabi").fetchone()[0] == 0
+    if audience == "member":
+        assert db.execute("SELECT count(*) FROM programs").fetchone()[0] == report["program_audits"]
+        for ident, payload in db.execute("SELECT id,payload_json FROM programs"):
+            program = json.loads(payload)
+            assert ident == program["id"] and program["name"] and isinstance(program["tree"], dict)
+            assert program["tree"].get("choices") or program["tree"].get("constraints")
     if "syllabus_links" in report:
         check_syllabus_table(db, report["syllabus_links"] if audience == "member" else 0)
     if "fce_rows" in report:

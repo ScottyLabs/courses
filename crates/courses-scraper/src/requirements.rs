@@ -5,6 +5,7 @@
 
 use anyhow::{Context, Result, ensure};
 use rayon::prelude::*;
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -52,12 +53,41 @@ pub fn build_tasks(stellic: &Stellic, programs: &[Program]) -> Result<Vec<Task>>
     Ok(tasks.into_iter().flatten().collect())
 }
 
+pub fn inventory(programs: &[Program], tasks: &[Task]) -> Vec<serde_json::Value> {
+    let mut versions = BTreeMap::<u32, Vec<u32>>::new();
+    for task in tasks {
+        versions
+            .entry(task.program_id)
+            .or_default()
+            .push(task.audit_id);
+    }
+    programs
+        .iter()
+        .map(|p| {
+            serde_json::json!({
+                "id": p.id, "name": p.name, "type": p.program_type,
+                "audit_ids": versions.remove(&p.id).unwrap_or_default(),
+            })
+        })
+        .collect()
+}
+
+fn reusable(row: &serde_json::Value, task: &Task) -> bool {
+    row["catalog_id"] == task.program_id
+        && row["audit_id"] == task.audit_id
+        && row["requirement_id"] == task.requirement
+        && row["tree"]["id"] == task.requirement
+        && row["tree"]["choices"].is_array()
+        && row["tree"]["constraints"].is_array()
+}
+
 pub fn save_audit(stellic: &Stellic, dir: &Path, task: &Task, incremental: bool) -> Result<()> {
+    let prog_dir = dir.join(task.program_id.to_string());
+    let path = prog_dir.join(format!("{}.json", task.audit_id));
     if incremental
-        && dir
-            .join(task.program_id.to_string())
-            .join(format!("{}.json", task.audit_id))
-            .exists()
+        && let Ok(bytes) = fs::read(&path)
+        && let Ok(cached) = serde_json::from_slice(&bytes)
+        && reusable(&cached, task)
     {
         return Ok(());
     }
@@ -66,13 +96,10 @@ pub fn save_audit(stellic: &Stellic, dir: &Path, task: &Task, incremental: bool)
 
     let wrapped = wrap_audit(&resp, task)?;
 
-    let prog_dir = dir.join(task.program_id.to_string());
     fs::create_dir_all(&prog_dir)?;
-
-    fs::write(
-        prog_dir.join(format!("{}.json", task.audit_id)),
-        serde_json::to_string(&wrapped)?,
-    )?;
+    let temporary = path.with_extension("partial");
+    fs::write(&temporary, serde_json::to_vec(&wrapped)?)?;
+    fs::rename(temporary, path)?;
     Ok(())
 }
 
@@ -146,6 +173,36 @@ mod tests {
             audit_name: "published".into(),
             requirement: 12,
         }
+    }
+
+    #[test]
+    fn inventory_keeps_multiple_versions_and_programs_with_no_audit() {
+        let programs = [1586, 2000].map(|id| Program {
+            id,
+            name: format!("Degree {id}"),
+            program_type: 1,
+        });
+        let records = inventory(
+            &programs,
+            &[
+                task(),
+                Task {
+                    audit_id: 22,
+                    ..task()
+                },
+            ],
+        );
+        assert_eq!(records[0]["audit_ids"], json!([10, 22]));
+        assert_eq!(records[1]["audit_ids"], json!([]));
+    }
+
+    #[test]
+    fn incomplete_or_superseded_versions_are_fetched_again() {
+        let mut row = json!({"catalog_id":1586, "audit_id":10, "requirement_id":12, "tree":{"id":12,"constraints":[], "choices":[]}});
+        assert!(reusable(&row, &task()));
+        row["tree"]["choices"] = json!(null);
+        assert!(!reusable(&row, &task()));
+        assert!(!reusable(&json!({}), &task()));
     }
 
     #[test]

@@ -472,9 +472,16 @@ fn scrape_programs(
     );
 
     let tasks = pool.install(|| requirements::build_tasks(stellic, &programs))?;
+    anyhow::ensure!(!tasks.is_empty(), "Stellic returned no published audits");
+    let inventory = requirements::inventory(&programs, &tasks);
+    let unpublished = inventory
+        .iter()
+        .filter(|p| p["audit_ids"].as_array().is_some_and(Vec::is_empty))
+        .count();
     let total = tasks.len();
     info!(
         total,
+        unpublished,
         concurrency = args.concurrency,
         "scraping requirements"
     );
@@ -489,7 +496,7 @@ fn scrape_programs(
 
             if let Err(e) = result {
                 failed.fetch_add(1, Ordering::Relaxed);
-                debug!(error = %e, task = ?task, "audit save failed");
+                warn!(error = %e, program = task.program_id, audit = task.audit_id, "audit save failed");
             }
 
             if n.is_multiple_of(200) {
@@ -517,9 +524,7 @@ fn scrape_programs(
             .join("programs-manifest.json"),
         serde_json::to_vec_pretty(&serde_json::json!({
             "pattern": args.program_pattern.as_ref().map(regex::Regex::as_str),
-            "programs": programs.iter().map(|program| serde_json::json!({
-                "id": program.id, "name": program.name, "type": program.program_type,
-            })).collect::<Vec<_>>(),
+            "programs": inventory, "without_published_audit": unpublished,
             "tasks": total, "completed": done.load(Ordering::Relaxed), "failed": failures,
         }))?,
     )?;

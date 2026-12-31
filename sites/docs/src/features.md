@@ -14,7 +14,7 @@ This describes the code on `main`, not a guarantee that a particular deployment 
 | Taking/taken history | Add/remove and filter current/taken courses by semester, preserving repeats | Owner-scoped per-term history API |
 | Friends and invitations | Incoming/outgoing requests, accept/decline/remove, invitation links, sharing settings | Accepted friendship plus mutual opt-in required for same-term course intersection |
 | Finals | Interface deferred until S27 finals are available; existing imports may be supported, with no historical backfill planned | Private per-term SIO calendar import, read, delete endpoints exist |
-| Four-year degree plan | In Schedules, plan fall, spring and summer courses, copy weekly schedules, and compare completed and projected coverage against catalog lists and custom goals | Private revisioned plan at `/api/degree-plan`. CMU member requirement trees come from `/api/programs` |
+| Four-year degree plan | In Schedules, plan fall, spring and summer courses, copy weekly schedules, and compare completed and projected coverage against catalog lists and custom goals | Private revisioned plan at `/api/degree-plan`. Search Stellic program and entry-year versions from the member-only `/api/programs` catalog |
 
 ## Data limits
 

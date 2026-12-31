@@ -123,3 +123,26 @@ void test("prerequisite checks require earlier terms and recognize alternate pat
   assert.equal(warnings(course, "S29", [taken]).length, 1);
   assert.equal(warnings(course, "F28", [taken]).length, 1);
 });
+
+void test("empty optional branches cannot satisfy a degree choice without coursework", () => {
+  const group: AuditNode = {
+    choices: [{ choices: [choice("15-112")], constraints: [{ type: "anyxof", data: { x: 0 } }] }],
+    constraints: [{ type: "anyxof", data: { x: 1 } }],
+  };
+  assert.equal(evaluate(group, []).status, "Review");
+});
+
+void test("specialized major credit limits stay visible for manual review", () => {
+  const node: AuditNode = {
+    choices: [choice("15-112")],
+    constraints: [
+      { type: "anyxof", data: { x: 1, is_and: true } },
+      {
+        type: "minxunits",
+        data: { units: 9, is_each: true },
+        type_string: "At least 9 units per course",
+      },
+    ],
+  };
+  assert.equal(evaluate(node, [taken]).status, "Review");
+});

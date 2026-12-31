@@ -329,18 +329,18 @@ pub(super) fn load(source: &Path) -> Result<Catalog> {
 
     let mut member_programs = Rows::new();
     for root in roots {
+        let mut collected = BTreeSet::new();
         for path in files(&root.join("programs"))? {
             let row = read(&path)?;
-            let id = format!(
-                "{}:{}",
-                string(&row["catalog_id"]),
-                string(&row["audit_id"])
-            );
-            member_programs.entry(id.clone()).or_insert_with(|| json!({
-                "id": id,
-                "name": row["program_name"], "audit_name": row["audit_name"], "program_type": row["program_type"],
-                "tree": row["tree"], "source": "Stellic export", "retrieved_at": null,
-            }));
+            let program =
+                super::programs::program(&row).with_context(|| path.display().to_string())?;
+            let id = string(&program["id"]);
+            collected.insert(id.clone());
+            member_programs.entry(id).or_insert(program);
+        }
+        let manifest = root.join("programs-manifest.json");
+        if manifest.is_file() {
+            super::programs::check_inventory(&read(&manifest)?, &collected)?;
         }
     }
 

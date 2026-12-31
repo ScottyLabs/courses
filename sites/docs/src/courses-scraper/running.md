@@ -43,17 +43,20 @@ Use the same command with a different `--mode`:
 | `ldap` | Existing course exports, `CMU_LDAP_PASSWORD`; no Stellic login | `ldap.json` |
 | `all` | Course, program and syllabus requirements; LDAP is optional | All of the above |
 
-To collect published GenEd requirement collections across colleges and degrees without refreshing courses:
+### Refresh degree requirements
+
+Use a fresh export directory to collect the entire campus program catalog and every published Stellic audit, including entry-year variants. This requires a Stellic session only. Store the header in the ignored private file described above.
 
 ```sh
 RUSTC_WRAPPER= cargo run --release -p courses-scraper -- \
-  --mode programs --concurrency 4 --cookie-file data/private/stellic-cookie.txt \
-  --program-pattern '(?i)general education|liberal arts.*breadth|university core requirements'
+  --mode programs --concurrency 4 --cookie-file data/private/stellic-cookie.txt
 ```
 
-Omit `--program-pattern` to collect every program and its published audit versions. Failed version discovery, rejected audits, missing requirement trees, and failed saves make collection fail. `exported/<AndrewID>/programs-manifest.json` records selected programs and final task/failure counts. Raw audit trees can contain student context; only reviewed academic definitions and approved course mappings should enter shared catalog data.
+Review `exported/<AndrewID>/programs-manifest.json` for each program's `audit_ids`, the count without published versions and the failure total. Retry an interrupted run with `--incremental` to reuse validated versions. Omit that flag for a fresh release so edits to a previously published version are collected. Use `--program-pattern` only for focused work such as GenEd extraction.
 
-Scraping writes local exports. [Indexing and publishing](../courses-index/distribution.md) builds and uploads the public/member databases. The Forgejo **Scrape and Publish Catalog** workflow publishes databases for `courses` and `all`; it is currently manually dispatched, not scheduled.
+The indexer checks the full inventory, strips student-specific progress from the requirement tree and includes definitions only in the full member database. Keep raw exports private. The degree planner reads these definitions by program and audit ID. A program without a published version has no requirements to import.
+
+Scraping writes local exports. [Indexing and publishing](../courses-index/distribution.md) builds and uploads the public/member databases. The Forgejo **Scrape and Publish Catalog** workflow publishes databases for `courses` and `all`; a course release also runs unfiltered program discovery before building. A programs-only run creates local exports. Build with the complete course exports before publishing.
 
 ## Syllabus links
 

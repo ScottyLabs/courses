@@ -22,6 +22,11 @@ export type AuditNode = {
       start_usem?: unknown;
       end_usem?: unknown;
       is_units?: boolean;
+      units_per_course?: number | null;
+      require_all_matching_courses?: boolean;
+      all_from_different_choice?: boolean;
+      all_from_same_choice?: boolean;
+      choice_limit?: number | null;
       inverse?: boolean;
       conditional_course_sets?: {
         courses?: string[];
@@ -79,6 +84,11 @@ function requiresReview(data: Rule["data"]) {
   return (
     (data.start_usem !== undefined && data.start_usem !== null) ||
     (data.end_usem !== undefined && data.end_usem !== null) ||
+    (data.units_per_course ?? 0) > 0 ||
+    data.require_all_matching_courses === true ||
+    data.all_from_different_choice === true ||
+    data.all_from_same_choice === true ||
+    (data.choice_limit ?? 0) > 0 ||
     data.is_each === true ||
     data.is_exact === true
   );
@@ -103,6 +113,7 @@ function readRules(node: AuditNode, entries: Entry[], childCount: number) {
         if (rule.type === "coursesection") review.push(description);
         break;
       case "anyxof":
+        if (data.is_and !== true && data.x === 0) review.push(description);
         needed = data.is_and === true ? childCount : (data.x ?? 1);
         break;
       case "minxunits":
