@@ -77,6 +77,7 @@ def publish(path):
 def download(url, limit):
     if not url.startswith("https://"):
         raise ValueError("FCE source downloads require HTTPS")
+    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
     with urlopen(Request(url, headers={"Cache-Control": "no-cache"}), timeout=60) as response:
         data = response.read(limit + 1)
     if len(data) > limit:

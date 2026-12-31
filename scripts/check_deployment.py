@@ -14,11 +14,11 @@ origin = args.origin.rstrip("/")
 
 
 def get(path):
-    # origin is the deployment the operator checks
-    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
     request = urllib.request.Request(
         origin + path, headers={"User-Agent": "CMUCourses-DeploymentCheck/1.0"}
     )
+    # origin is the deployment the operator checks
+    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
     with urllib.request.urlopen(request, timeout=45) as response:
         return response.read()
 

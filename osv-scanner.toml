@@ -13,3 +13,11 @@ reason = "crypto-bigint 0.5 sits under p256 and p384 for openidconnect's JWT ver
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0441"
 reason = "unmaintained advisory for pin-utils under the aws-smithy crates, with no known vulnerability and no replacement release"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+reason = "unmaintained advisory for chrono, with no known vulnerability; also required by openidconnect and oauth2"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0555"
+reason = "unmaintained advisory for chrono-tz, with no known vulnerability; used for finals calendar times"

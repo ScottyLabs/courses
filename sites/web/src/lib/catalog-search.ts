@@ -30,25 +30,24 @@ function decodeGeneds(rows: unknown[]): FilterChoices["geneds"] {
     const row = rows[index];
     const parts = choice.name.split(":");
     const navigation = decodeRequirementNavigation(JSON.parse(field(row, "navigation") || "null"));
-    return Object.assign(
-      {
-        id: choice.id,
-        name: choice.name,
-        college: field(row, "college")
-          ? field(row, "college")
-          : parts.length > 1
-            ? parts[0].trim()
-            : "Other",
-        curriculum: field(row, "curriculum") || "Approved courses",
-        category: field(row, "category")
-          ? field(row, "category")
-          : parts.length > 1
-            ? parts.slice(1).join(":").trim()
-            : choice.name,
-        eligibilityTerm: field(row, "eligibility_term"),
-      },
-      navigation ? { navigation } : {},
-    );
+    const gened: FilterChoices["geneds"][number] = {
+      id: choice.id,
+      name: choice.name,
+      college: field(row, "college")
+        ? field(row, "college")
+        : parts.length > 1
+          ? parts[0].trim()
+          : "Other",
+      curriculum: field(row, "curriculum") || "Approved courses",
+      category: field(row, "category")
+        ? field(row, "category")
+        : parts.length > 1
+          ? parts.slice(1).join(":").trim()
+          : choice.name,
+      eligibilityTerm: field(row, "eligibility_term"),
+    };
+    if (navigation) gened.navigation = navigation;
+    return gened;
   });
 }
 async function readFilters(query: Query, signal?: AbortSignal): Promise<FilterChoices> {

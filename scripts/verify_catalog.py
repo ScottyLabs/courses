@@ -124,6 +124,7 @@ def check_instructor_fce_weights(db, summaries):
         present = f"{responses}>0 AND {value} IS NOT NULL"
         columns.extend((f"sum(CASE WHEN {present} THEN {value}*{responses} ELSE 0 END)", f"sum(CASE WHEN {present} THEN {responses} ELSE 0 END)"))
     query = "SELECT json_extract(payload_json,'$.instructor_id'),term_id,course_code," + ",".join(columns) + " FROM catalog_fces WHERE json_extract(payload_json,'$.instructor_id') IS NOT NULL GROUP BY 1,2,3"
+    # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
     source = {tuple(row[:3]): row[3:] for row in db.execute(query)}
     assert len(source) == len(summaries)
     for ident, term, code, raw in summaries:

@@ -23,6 +23,7 @@ function strings(value: unknown): string[] {
 const config: Record<string, unknown> = labels;
 const curricula = isRecord(config.curricula) ? config.curricula : {};
 const aliases = isRecord(config.aliases) ? config.aliases : {};
+// nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
 const cleanup = strings(config.cleanupPatterns).map((pattern) => new RegExp(pattern, "giu"));
 function shortLabel(value: string) {
   let result = value;
