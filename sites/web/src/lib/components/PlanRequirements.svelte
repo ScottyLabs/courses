@@ -46,6 +46,11 @@
     const item = options.find(option => option.id === id);
     return item ? programTitle(item) : id;
   }
+  function replacements(id: string) {
+    if (!issues.includes(id) || options.some(item => item.id === id)) return [];
+    const [catalog] = id.split(':');
+    return options.filter(item => item.id.startsWith(catalog + ':') && !plan.programs.includes(item.id));
+  }
   let label = $state('');
   let codes = $state('');
   let count = $state(1);
@@ -56,7 +61,7 @@
   const included = $derived(entries.filter(entry => !completedOnly || entry.status === 'taken'));
   const goals = $derived(checkGoals(plan.goals, included));
   const audits = $derived(plan.programs.map(id => ({
-    id, title: titleFor(id),
+    id, title: titleFor(id), replacements: replacements(id),
     result: trees[id] ? evaluate(trees[id], included) : null,
   })));
 
@@ -173,6 +178,13 @@
           <p>{children.filter(child => child.status === 'Open').length} open · {children.filter(child => child.status === 'Review').length} to review across all options</p>
         {/if}
         {@render requirement(audit.result)}
+      {:else if audit.replacements.length}
+        <p role="alert">Stellic replaced this version. Choose the published requirements for your entry year.</p>
+        {#each audit.replacements as item (item.id)}
+          <button disabled={busy} onclick={() => change({ programs: plan.programs.map(id => id === audit.id ? item.id : id) })}>
+            Use {programTitle(item)}
+          </button>
+        {/each}
       {:else if issues.includes(audit.id) || !$canAccessMemberData}<p role="alert">Requirement details unavailable. <button onclick={() => retry++}>Retry</button></p>
       {:else}<p role="status">Checking requirements...</p>{/if}
     </div>
