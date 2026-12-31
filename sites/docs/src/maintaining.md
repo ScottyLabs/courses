@@ -37,7 +37,7 @@ Public/member separation gates downloaded bytes. New restricted fields must be e
 
 Derive the owner from the authenticated principal. Enforce ownership in SQL predicates, exact `Origin` checks on mutations, revision conflicts, and consent checks in the server. Friend acceptance alone must not reveal course history; schedule access requires an explicit friends-only primary selection respecting directional exclusions, or a separate token link.
 
-Preserve existing personal records. The current schema uses `CREATE TABLE IF NOT EXISTS` and `PRAGMA user_version=3`; a future column change needs a version-aware migration and validation against the previous schema. Never run a catalog importer against the personal database. Back up through SQLite's backup API; see [deployment](deployment.md).
+Preserve existing personal records. Schema version 6 upgrades existing four-year plans to named, owner-scoped plans in a transaction. Each existing plan keeps its revision and is named "My plan". Test upgrades and restarts when changing the personal schema. Never run a catalog importer against the personal database. Back up through SQLite's backup API; see [deployment](deployment.md).
 
 ## Documentation and verification
 

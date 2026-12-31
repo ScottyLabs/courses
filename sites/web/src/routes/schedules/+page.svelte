@@ -322,7 +322,7 @@
 <main class="profile-page schedules-page" class:resizing={!!resizeStart} style:--sidebar-width={`${sidebarWidth}px`} aria-busy={loading || busy}>
   <aside class="schedule-sidebar" class:sections-open={showSections}>
     <div class="sidebar-heading"><h1>{share ? 'Shared schedule' : 'Schedules'}</h1>{#if ready}<button onclick={startNew}>New</button>{/if}{#if draft || $loggedIn}<button class="mobile-sections" aria-expanded={showSections} onclick={() => showSections = !showSections}>{showSections ? 'Calendar' : 'Options'}</button>{/if}</div>
-    {#if !share && $loggedIn}<a class="degree-link" href="/schedules/degree">Four-year degree plan <span aria-hidden="true">&rarr;</span></a>{/if}
+    {#if !share && $loggedIn}<a class="degree-link" href="/schedules/degree">Four-year degree plans <span aria-hidden="true">&rarr;</span></a>{/if}
     <div class="sidebar-controls">
     {#if !share && $loggedIn && !loading}
       <label>Schedule<select aria-label="Schedule" value={draft?.id ?? ''} disabled={busy} onchange={event => switchSchedule(event.currentTarget.value)}><option value="">Select schedule</option>{#each schedules as s (s.id)}<option value={s.id}>{s.name} · {termLabel(s.term_id)}</option>{/each}</select></label>

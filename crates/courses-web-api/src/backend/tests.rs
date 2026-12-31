@@ -31,6 +31,39 @@ fn body() -> Value {
 }
 
 #[test]
+fn existing_degree_plan_keeps_its_data_and_revision_across_restarts() {
+    let root = std::env::temp_dir().join(format!("courses-upgrade-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&root).unwrap();
+    let path = root.join("users.db");
+    let old = Connection::open(&path).unwrap();
+    old.execute_batch("CREATE TABLE degree_plans(owner TEXT PRIMARY KEY, payload TEXT NOT NULL, revision INTEGER NOT NULL); PRAGMA user_version=5;").unwrap();
+    let original = json!({"revision":7,"start":2025,"courses":[{"term":"F25","code":"15-112"}],"programs":["3:4"],"goals":[],"units":360});
+    old.execute(
+        "INSERT INTO degree_plans VALUES(?,?,7)",
+        params!["alice", original.to_string()],
+    )
+    .unwrap();
+    drop(old);
+    for _ in 0..2 {
+        let b = Backend::open(root.clone(), path.clone(), "https://courses.test".into()).unwrap();
+        let db = user_db(&b).unwrap();
+        let mut expected = original.clone();
+        expected["name"] = json!("My plan");
+        expected["id"] = json!("original");
+        assert_eq!(
+            rows(
+                &db,
+                "SELECT payload FROM degree_plans WHERE owner='alice' AND revision=7",
+                vec![]
+            )
+            .unwrap(),
+            vec![expected]
+        );
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn v3_private_database_upgrade_preserves_records_and_defaults_to_no_schedule_sharing() {
     let root = std::env::temp_dir().join(format!("courses-migration-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&root).unwrap();
@@ -87,7 +120,7 @@ PRAGMA user_version=3;"#,
         assert_eq!(
             db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
                 .unwrap(),
-            5
+            6
         );
         assert_eq!(snapshot(&db), before);
         assert_eq!(

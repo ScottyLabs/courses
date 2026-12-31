@@ -38,6 +38,7 @@ for route in [
     "/api/instructors",
     "/api/schedules",
     "/api/degree-plan",
+    "/api/degree-plans",
     "/api/profile/friends",
     "/api/profile/schedule-sharing",
     f"/api/friend-schedules?term={term}",

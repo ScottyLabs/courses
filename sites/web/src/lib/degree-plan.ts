@@ -7,6 +7,8 @@ export type Entry = Placement & {
 };
 export type Goal = { label: string; codes: string[]; count: number };
 export type DegreePlan = {
+  id: string;
+  name: string;
   revision: number;
   start: number;
   courses: Placement[];
@@ -14,6 +16,14 @@ export type DegreePlan = {
   goals: Goal[];
   units: number;
 };
+export function emptyPlan(start: number, name = "My plan"): DegreePlan {
+  return { id: "", name, revision: 0, start, courses: [], goals: [], programs: [], units: 0 };
+}
+
+export function copyPlan(source: DegreePlan, name: string): DegreePlan {
+  return { ...structuredClone(source), id: "", name, revision: 0 };
+}
+
 export type CatalogCourse = {
   code: string;
   name: string;

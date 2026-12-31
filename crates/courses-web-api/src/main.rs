@@ -227,6 +227,14 @@ async fn build_app(oidc_config: OidcConfig) -> Result<Router> {
         .route("/api/programs", get(backend::programs))
         .route("/api/programs/{id}", get(backend::program))
         .route(
+            "/api/degree-plans",
+            get(backend::degree_plans).post(backend::create_degree_plan),
+        )
+        .route(
+            "/api/degree-plans/{id}",
+            axum::routing::delete(backend::delete_degree_plan),
+        )
+        .route(
             "/api/degree-plan",
             get(backend::degree_plan).put(backend::save_degree_plan),
         )

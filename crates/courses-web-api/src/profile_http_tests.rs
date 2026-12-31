@@ -70,6 +70,14 @@ fn app(b: backend::Backend, store: MemoryStore) -> Router {
     Router::new()
         .route("/auth/status", get(auth::status))
         .route(
+            "/api/degree-plans",
+            get(backend::degree_plans).post(backend::create_degree_plan),
+        )
+        .route(
+            "/api/degree-plans/{id}",
+            axum::routing::delete(backend::delete_degree_plan),
+        )
+        .route(
             "/api/degree-plan",
             get(backend::degree_plan).put(backend::save_degree_plan),
         )
@@ -834,6 +842,97 @@ async fn degree_plan_is_private_and_rejects_stale_or_invalid_replacements() {
             .await
             .1,
         updated
+    );
+    std::fs::remove_dir_all(&b.catalog).unwrap();
+}
+
+#[tokio::test]
+async fn named_plans_save_independently_and_only_the_owner_can_delete_a_current_version() {
+    let b = backend::tests::fixture();
+    let store = MemoryStore::default();
+    let expiry = chrono::Utc::now().timestamp() + 3600;
+    let alice = cookie(&store, "alice", expiry, SECRET).await;
+    let bob = cookie(&store, "bob", expiry, SECRET).await;
+    let app = app(b.clone(), store);
+    let origin = Some("https://courses.test");
+    let list = "/api/degree-plans";
+    let edit = "/api/degree-plan";
+    let draft = json!({"revision":0,"name":"Primary","start":2026,"courses":[{"code":"15-112","term":"F26"}],"programs":["9:4"],"goals":[],"units":360});
+    let (status, first) = call(&app, "POST", list, Some(&alice), origin, draft.clone()).await;
+    assert_eq!(status, StatusCode::OK);
+    let mut copy = draft.clone();
+    copy["name"] = json!("  Alternative  ");
+    let (status, mut second) = call(&app, "POST", list, Some(&alice), origin, copy).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_ne!(first["id"], second["id"]);
+    assert_eq!(second["name"], "Alternative");
+    assert_eq!(
+        call(&app, "POST", list, Some(&alice), origin, draft)
+            .await
+            .0,
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(
+        call(&app, "GET", list, Some(&bob), None, Value::Null)
+            .await
+            .1,
+        json!([])
+    );
+    assert_eq!(
+        call(&app, "PUT", edit, Some(&bob), origin, second.clone())
+            .await
+            .0,
+        StatusCode::CONFLICT
+    );
+    let path = format!("{list}/{}", second["id"].as_str().unwrap());
+    let old = format!("{path}?revision=1");
+    assert_eq!(
+        call(&app, "DELETE", &old, Some(&bob), origin, Value::Null)
+            .await
+            .0,
+        StatusCode::CONFLICT
+    );
+    second["courses"] = json!([]);
+    second["name"] = json!("Revised");
+    let (status, updated) = call(&app, "PUT", edit, Some(&alice), origin, second.clone()).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(updated["revision"], 2);
+    assert_eq!(
+        call(&app, "DELETE", &old, Some(&alice), origin, Value::Null)
+            .await
+            .0,
+        StatusCode::CONFLICT
+    );
+    assert_eq!(
+        call(&app, "GET", list, Some(&alice), None, Value::Null)
+            .await
+            .1,
+        json!([first, updated])
+    );
+    assert_eq!(
+        call(
+            &app,
+            "DELETE",
+            &format!("{path}?revision=2"),
+            Some(&alice),
+            origin,
+            Value::Null
+        )
+        .await
+        .0,
+        StatusCode::OK
+    );
+    assert_eq!(
+        call(&app, "PUT", edit, Some(&alice), origin, updated)
+            .await
+            .0,
+        StatusCode::CONFLICT
+    );
+    assert_eq!(
+        call(&app, "GET", list, Some(&alice), None, Value::Null)
+            .await
+            .1,
+        json!([first])
     );
     std::fs::remove_dir_all(&b.catalog).unwrap();
 }

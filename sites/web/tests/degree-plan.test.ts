@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   academicYear,
+  copyPlan,
+  emptyPlan,
   checkGoal,
   checkGoals,
   type DegreePlan,
@@ -15,14 +17,28 @@ import {
   warnings,
 } from "../src/lib/degree-plan.ts";
 
-const plan: DegreePlan = {
-  start: 2026,
-  revision: 0,
-  courses: [],
-  goals: [],
-  programs: [],
-  units: 0,
-};
+const plan: DegreePlan = emptyPlan(2026);
+
+void test("copying a plan separates courses, Stellic audits and custom requirements", () => {
+  const original = {
+    ...emptyPlan(2025),
+    id: "original",
+    revision: 8,
+    units: 360,
+    programs: ["123:456"],
+    courses: [{ code: "15-112", term: "F25" }],
+    goals: [{ label: "Math", codes: ["21-120"], count: 1 }],
+  };
+  const copy = copyPlan(original, "Alternative");
+  assert.deepEqual(copy, { ...original, id: "", name: "Alternative", revision: 0 });
+  copy.courses[0].term = "S26";
+  copy.goals[0].codes.push("21-122");
+  copy.programs.pop();
+  assert.equal(original.courses[0].term, "F25");
+  assert.deepEqual(original.goals[0].codes, ["21-120"]);
+  assert.deepEqual(original.programs, ["123:456"]);
+});
+
 const taken: Entry = {
   code: "15-112",
   units: 12,

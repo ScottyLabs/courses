@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { beforeNavigate } from '$app/navigation';
+  import { beforeNavigate, replaceState } from '$app/navigation';
+  import { page } from '$app/state';
   import { Plus, ArrowLeft, ArrowRightLeft } from '@lucide/svelte';
   import { session, loggedIn, refreshSession } from '$lib/session';
   import { jsonBody, personal, PersonalApiError } from '$lib/profile';
@@ -10,7 +11,7 @@
   import ProfileCoursePicker from '$lib/components/ProfileCoursePicker.svelte';
   import PlanRequirements from '$lib/components/PlanRequirements.svelte';
   import {
-    academicYear, shortTerm, planTerms, uniqueEntries, placeCourses, totalUnits, warnings,
+    copyPlan, emptyPlan, academicYear, shortTerm, planTerms, uniqueEntries, placeCourses, totalUnits, warnings,
     type CatalogCourse, type Entry, type DegreePlan,
   } from '$lib/degree-plan';
   import '$lib/profile.css';
@@ -19,7 +20,12 @@
   const today = new Date();
   const year = today.getFullYear() - Number(today.getMonth() < 7);
   const account = $derived($session.status === 'signed-in' ? $session.name : '');
-  let plan = $state.raw<DegreePlan | null>(null);
+  let plans = $state.raw<DegreePlan[]>([]);
+  let selectedId = $state('');
+  const plan = $derived(plans.find(item => item.id === selectedId) ?? plans[0]);
+  let manager: HTMLDialogElement;
+  let action = $state<'New' | 'Duplicate' | 'Rename' | 'Delete'>('New');
+  let name = $state('');
   let history = $state.raw<Entry[]>([]);
   let saved = $state.raw<RecordCourse[]>([]);
   let schedules = $state.raw<Schedule[]>([]);
@@ -60,14 +66,14 @@
   $effect(() => {
     const owner = account;
     retry;
-    plan = null; error = ''; saveError = ''; saving = false;
+    plans = []; selectedId = ''; error = ''; saveError = ''; saving = false;
     history = []; schedules = []; saved = []; notice = '';
-    dialog?.close();
+    dialog?.close(); manager?.close();
     if (!owner) return;
     request = new AbortController();
     const signal = request.signal;
     void Promise.all([
-      personal<DegreePlan | null>('/api/degree-plan', {signal}),
+      personal<DegreePlan[]>('/api/degree-plans', {signal}),
       personal<RecordCourse[]>('/api/profile/courses?status=taken', {signal}),
       personal<RecordCourse[]>('/api/profile/courses?status=taking', {signal}),
       personal<RecordCourse[]>('/api/profile/courses?status=saved', {signal}),
@@ -78,7 +84,9 @@
       schedules = list;
       saved = stars;
       const start = Math.max(year - 3, Math.min(year, ...history.map(item => academicYear(item.term))));
-      plan = existing ?? {revision: 0, start, courses: [], goals: [], programs: [], units: 0};
+      plans = existing.length ? existing : [emptyPlan(start)];
+      const requested = new URL(window.location.href).searchParams.get('plan');
+      choose(plans.find(item => item.id === requested) ?? plans[0]!);
     }).catch(issue => { if (!signal.aborted) error = issue.message || 'Your degree plan could not load.'; });
     return () => request.abort();
   });
@@ -106,13 +114,58 @@
   });
 
   beforeNavigate(({cancel}) => { if (saving) cancel(); });
+  function choose(item: DegreePlan) {
+    if (item.id !== selectedId) summers = false;
+    selectedId = item.id;
+    saveError = ''; notice = '';
+    const url = new URL(window.location.href);
+    if (item.id) url.searchParams.set('plan', item.id);
+    else url.searchParams.delete('plan');
+    replaceState(url, page.state);
+  }
+
+  function manage(next: typeof action) {
+    if (!plan || saving) return;
+    action = next;
+    name = next === 'Rename' ? plan.name : next === 'Duplicate' ? `${plan.name.slice(0, 73)} (copy)` : '';
+    saveError = '';
+    manager.showModal();
+  }
+
   async function change(patch: Partial<DegreePlan>) {
-    if (saving || !plan) return;
+    if (plan) await persist({...plan, ...patch});
+  }
+
+  function submitPlan() {
+    if (!plan || saving) return;
+    if (action === 'Delete') return persist(plan, true);
+    const title = name.trim();
+    if (!title) return;
+    if (action === 'New') return persist(emptyPlan(plan.start, title));
+    if (action === 'Duplicate') return persist(copyPlan(plan, title));
+    return change({name: title});
+  }
+
+  async function persist(candidate: DegreePlan, remove = false) {
+    if (saving) return;
     const signal = request.signal;
     saving = true; saveError = ''; notice = '';
     try {
-      const next = await personal<DegreePlan>('/api/degree-plan', {...jsonBody('PUT', {...plan, ...patch}), signal});
-      if (!signal.aborted) { plan = next; dialog.close(); }
+      if (remove) {
+        await personal(`/api/degree-plans/${encodeURIComponent(candidate.id)}?revision=${candidate.revision}`, {method: 'DELETE',signal});
+        if (signal.aborted) return;
+        plans = plans.filter(item => item.id !== candidate.id);
+        if (!plans.length) plans = [emptyPlan(candidate.start)];
+        choose(plans[0]!);
+      } else {
+        const path = candidate.id ? '/api/degree-plan' : '/api/degree-plans';
+        const next = await personal<DegreePlan>(path, {...jsonBody(candidate.id ? 'PUT' : 'POST',candidate),signal});
+        if (signal.aborted) return;
+        plans = candidate.id ? plans.map(item => item.id === next.id ? next : item) : [...plans.filter(item => item.id), next];
+        choose(next);
+      }
+      dialog.close();
+      manager.close();
     } catch (issue) {
       if (!signal.aborted) saveError = issue instanceof PersonalApiError ? issue.message : 'Could not save this change. Please try again.';
     } finally {
@@ -147,6 +200,24 @@
       {#if plan}<span role="status">{saving ? 'Saving...' : saveError ? 'Change failed' : plan.revision ? 'Saved' : 'Changes save automatically'}</span>{/if}
     </div>
     {#if plan}
+      <div class="plan-controls">
+        <label>Plan
+          <select disabled={saving} value={plan.id} onchange={event => {
+            const selected = plans.find(item => item.id === event.currentTarget.value);
+            if (selected) choose(selected);
+          }}>
+            {#each plans as item (item.id)}
+              <option value={item.id}>{item.name}</option>
+            {/each}
+          </select>
+        </label>
+        <button class="primary" disabled={saving} onclick={() => manage('New')}><Plus size={15}/> New plan</button>
+        {#if plan.id}
+          <button disabled={saving} onclick={() => manage('Duplicate')}>Duplicate</button>
+          <button disabled={saving} onclick={() => manage('Rename')}>Rename</button>
+          <button disabled={saving} onclick={() => manage('Delete')}>Delete</button>
+        {/if}
+      </div>
       <div class="metrics">
         <label>First fall
           <select disabled={saving} value={plan.start} onchange={event => {
@@ -226,12 +297,36 @@
           <p class="note">Course history comes from your profile. Planned courses use catalog units and past offerings. Verify future sections and prerequisites before registering.</p>
         </div>
         <aside id="requirements">
-          <PlanRequirements {plan} {entries} busy={saving} change={change} add={code => openPicker(nextTerm, '', code)}/>
+          {#key plan.id}
+            <PlanRequirements {plan} {entries} busy={saving} change={change} add={code => openPicker(nextTerm, '', code)}/>
+          {/key}
         </aside>
       </div>
     {/if}
   </div>
 </main>
+
+<dialog bind:this={manager} aria-labelledby="manage-title" class="profile-page" oncancel={event => { if (saving) event.preventDefault(); }}>
+  {#if plan}
+    <form onsubmit={event => { event.preventDefault(); void submitPlan(); }}>
+      <h2 id="manage-title">{action} plan</h2>
+      {#if action === 'Delete'}
+        <p>Delete "{plan.name}" and its planned courses and requirements? You cannot undo this. Your profile and weekly schedules will be kept.</p>
+      {:else}
+        <label>Plan name<input required maxlength="80" bind:value={name} disabled={saving} placeholder="e.g. Computer Science with a minor" /></label>
+        {#if action === 'Duplicate'}<p>Copy the semesters, planned courses, requirements and unit target from "{plan.name}". You can edit each plan independently.</p>
+        {:else if action === 'New'}<p>Start with your completed and current courses. Choose Duplicate to keep your planned courses and requirements.</p>{/if}
+      {/if}
+      {#if saveError}<p role="alert">{saveError}</p>{/if}
+      <div class="line">
+        <button type="button" disabled={saving} onclick={() => manager.close()}>Cancel</button>
+        <button class="primary" disabled={saving || (action !== 'Delete' && !name.trim())} type="submit">
+          {action === 'New' ? 'Create plan' : action === 'Rename' ? 'Save name' : action + ' plan'}
+        </button>
+      </div>
+    </form>
+  {/if}
+</dialog>
 
 <dialog bind:this={dialog} aria-labelledby="edit-title" class="profile-page" oncancel={event => { if (saving) event.preventDefault(); }}>
   {#if plan}
@@ -280,6 +375,11 @@
   .profile-header > a { margin-bottom: 10px; }
   a, .add { color: var(--color-brand); font-size: 14px; gap: 6px; }
   a:hover { text-decoration: underline; }
+  .plan-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+  .plan-controls label { flex-direction: row; align-items: center; gap: 10px; min-width: 0; max-width: 100%; }
+  .plan-controls select { width: min(300px, 64vw); }
+  .plan-controls .primary { display: flex; align-items: center; gap: 5px; color: var(--color-bg-primary); background: var(--color-brand); }
+  form { display: grid; gap: 16px; overflow-wrap: anywhere; }
   .metrics { gap: 16px 36px; margin-top: 18px; font-size: 14px; }
   .metrics label, .toggle { flex-direction: row; }
   .metrics strong { font-size: 20px; font-weight: 500; }
