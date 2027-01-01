@@ -19,7 +19,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 DEFAULT_MANIFEST = "https://cdn.scottylabs.org/courses/sources/fce/latest.json"
 CONTEXT = b"courses-fce-source-v1"
 MAX_BYTES = 128 * 1024 * 1024
-REQUIRED = {"Year", "Sem", "Num", "Section", "Instructor", "# Responses", "Total # Students", "Overall course rate", "Hrs Per Week"}
+REQUIRED = {"Year", "Semester", "Course ID", "Section", "Instructor", "# Responses", "Total # Students", "Overall course rate", "Hrs Per Week"}
 
 
 def cipher():
@@ -35,7 +35,7 @@ def validate_csv(plain):
         raise ValueError("Invalid FCE CSV headers")
     rows = 0
     for row in reader:
-        if row["Sem"] not in {"Fall", "Spring", "Summer"}:
+        if row["Semester"] not in {"Fall", "Spring", "Summer"}:
             raise ValueError("Invalid FCE semester")
         int(row["Year"])
         rows += 1

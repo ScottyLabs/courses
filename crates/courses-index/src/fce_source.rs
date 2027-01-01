@@ -109,8 +109,8 @@ fn decrypt(cipher: &Aes256Gcm, encrypted: &[u8], source: &Source) -> Result<Vec<
     let mut csv = csv::Reader::from_reader(plain.as_slice());
     for field in [
         "Year",
-        "Sem",
-        "Num",
+        "Semester",
+        "Course ID",
         "Section",
         "Instructor",
         "# Responses",
@@ -139,7 +139,7 @@ mod tests {
 
     #[test]
     fn authenticates_source_and_rejects_tampering_wrong_keys_and_wrong_sizes() {
-        let plain = b"Year,Sem,Num,Section,Instructor,# Responses,Total # Students,Overall course rate,Hrs Per Week\n2026,Spring,15112,A,Example,4,10,4.5,8\n";
+        let plain = b"Year,Semester,Course ID,Section,Instructor,# Responses,Total # Students,Overall course rate,Hrs Per Week\n2026,Spring,15112,A,Example,4,10,4.5,8\n";
         let cipher = Aes256Gcm::new_from_slice(&[7; 32]).unwrap();
         let mut gzip = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
         gzip.write_all(plain).unwrap();

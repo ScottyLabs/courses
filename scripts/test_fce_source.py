@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 import fce_source
 from cryptography.exceptions import InvalidTag
 
-CSV = b"Year,Sem,Num,Section,Instructor,# Responses,Total # Students,Overall course rate,Hrs Per Week\n2026,Spring,15112,A,Example,4,10,4.5,8\n"
+CSV = b"Year,Semester,Course ID,Section,Instructor,# Responses,Total # Students,Overall course rate,Hrs Per Week\n2026,Spring,15112,A,Example,4,10,4.5,8\n"
 ENV = {
     "CATALOG_ENCRYPTION_KEY": base64.b64encode(b"k" * 32).decode(),
     "CDN_S3_ENDPOINT": "https://s3.example.test", "CDN_S3_BUCKET": "courses",

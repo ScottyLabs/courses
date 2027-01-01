@@ -1,10 +1,10 @@
 //! Read `data/fces.csv` into one [`FceRow`] per survey row and roll the rows up into a per-course [`FceAggregate`]. Likert ratings are kept as `Option<f32>` because roughly 5% of rows have no responses and report enrollment counts only; those rows still land in the row store but are skipped when averaging.
 //!
-//! Course matching uses the dashless `Num` column. Most rows are 5-char `<dept2><num3>`, but the dump also contains a small number of legacy prefixed forms like `FA14-12-100` and a handful of rows with the dash already inserted (`05-436`). Both shapes are normalized to `XX-YYY`.
+//! Course matching uses the dashless `Course ID` column. Most rows are 5-char `<dept2><num3>`, but the dump also contains a small number of legacy prefixed forms like `FA14-12-100` and a handful of rows with the dash already inserted (`05-436`). Both shapes are normalized to `XX-YYY`.
 //!
 //! Instructor ids are *not* assigned here. Each row carries `instructor_fce_key` (a normalized `LASTNAME, FIRST` string) and leaves `instructor_id` at `None`. A later professor-merge pass joins those keys against the Stellic instructor set.
 //!
-//! Rows whose `College` is `Teaching Assistants` are dropped at parse time. They reuse the course's Num but list TA usernames as instructors and never carry Likert data, so they would only pollute the row store.
+//! Rows whose `College` is `Teaching Assistants` are dropped at parse time. They reuse the course's `Course ID` but list TA usernames as instructors and never carry Likert data, so they would only pollute the row store.
 
 use std::collections::HashMap;
 use std::fs::File;
@@ -110,14 +110,14 @@ pub fn load_fces(fce_csv: &Path, courses: &mut [Course]) -> Result<FceLoad> {
 struct RawRow {
     #[serde(rename = "Year")]
     year: u16,
-    #[serde(rename = "Sem")]
+    #[serde(rename = "Semester")]
     sem: String,
     #[serde(rename = "College")]
     college: String,
     #[serde(rename = "Dept")]
     #[allow(dead_code)]
     dept: String,
-    #[serde(rename = "Num")]
+    #[serde(rename = "Course ID")]
     num: String,
     #[serde(rename = "Section")]
     section: String,

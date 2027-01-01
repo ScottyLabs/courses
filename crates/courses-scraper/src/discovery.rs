@@ -60,9 +60,9 @@ impl Sem {
 struct FceRow {
     #[serde(rename = "Year")]
     year: String,
-    #[serde(rename = "Sem")]
+    #[serde(rename = "Semester")]
     sem: String,
-    #[serde(rename = "Num")]
+    #[serde(rename = "Course ID")]
     num: String,
 }
 

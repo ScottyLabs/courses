@@ -29,8 +29,8 @@ pub(super) fn load(path: &Path, courses: &mut [Value]) -> Result<Vec<Value>> {
     let headers = reader.headers()?.clone();
     for field in [
         "Year",
-        "Sem",
-        "Num",
+        "Semester",
+        "Course ID",
         "Section",
         "Instructor",
         "# Responses",
@@ -46,18 +46,18 @@ pub(super) fn load(path: &Path, courses: &mut [Value]) -> Result<Vec<Value>> {
         let raw = raw.with_context(|| format!("reading FCE CSV row {}", index + 2))?;
         let get = |key: &str| raw.get(key).map_or("", |text| text.trim());
         let year: u16 = get("Year").parse().context("Invalid FCE year")?;
-        let season = match get("Sem") {
+        let season = match get("Semester") {
             "Fall" => 'F',
             "Spring" => 'S',
             "Summer" => 'M',
             other => anyhow::bail!("Invalid FCE semester: {other}"),
         };
-        let code = crate::load::fce::normalize_code(get("Num"));
+        let code = crate::load::fce::normalize_code(get("Course ID"));
         let mut row = json!({
             "source_row": index + 2, "course_code": code, "term_id": format!("{season}{:02}", year % 100),
-            "year": year, "semester": get("Sem"), "section": get("Section"), "instructor": get("Instructor"),
+            "year": year, "semester": get("Semester"), "section": get("Section"), "instructor": get("Instructor"),
             "college": get("College"), "department": get("Dept"), "course_name": get("Course Name"),
-            "course_level": get("Course Level"), "raw_course_number": get("Num"),
+            "course_level": get("Course Level"), "raw_course_number": get("Course ID"),
         });
         for (key, column) in [
             ("n_responses", "# Responses"),
@@ -164,7 +164,7 @@ mod tests {
         fs::create_dir_all(&course).unwrap();
         fs::write(course.join("info.json"), json!({"code":"15-112", "name":"Programming", "units":12, "offerings":[{"semesters":[{"year":2026,"semester":2}]}]}).to_string()).unwrap();
         let csv = root.path().join("fces.csv");
-        fs::write(&csv, "Year,Sem,Num,Section,Instructor,# Responses,Total # Students,Overall course rate,Hrs Per Week,College\n2026,Spring,15112,A,PRIVATE-FCE-INSTRUCTOR,3,10,5,8,Science\n2026,Spring,15-112,B,Other,1,5,1,4,Science\n2026,Spring,15112,C,No responses,0,99,,,Science\n2026,Spring,99999,A,Orphan,1,5,3,2,Science\n").unwrap();
+        fs::write(&csv, "Year,Semester,Course ID,Section,Instructor,# Responses,Total # Students,Overall course rate,Hrs Per Week,College\n2026,Spring,15112,A,PRIVATE-FCE-INSTRUCTOR,3,10,5,8,Science\n2026,Spring,15-112,B,Other,1,5,1,4,Science\n2026,Spring,15112,C,No responses,0,99,,,Science\n2026,Spring,99999,A,Orphan,1,5,3,2,Science\n").unwrap();
         let output = root.path().join("catalog");
         crate::catalog::build_with_fces(&source, &output, Some(&csv)).unwrap();
         for file in ["member.sqlite", "member-browser.sqlite"] {

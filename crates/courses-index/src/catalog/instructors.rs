@@ -465,7 +465,7 @@ mod tests {
         std::fs::create_dir_all(&path).unwrap();
         std::fs::write(path.join("info.json"),json!({"code":"15-100","name":"Computing","units":12,"offerings":[{"semesters":[{"year":2026,"semester":1}]}],"instructors":[{"id":1,"first_name":[],"last_name":[]},{"id":2,"first_name":"Ada","last_name":"Lovelace"}]}).to_string()).unwrap();
         let csv = root.path().join("fces.csv");
-        std::fs::write(&csv,"Year,Sem,Num,Section,Instructor,# Responses,Total # Students,Overall teaching rate\n2010,Fall,15100,A,\"LOVELACE, ADA\",2,4,4\n").unwrap();
+        std::fs::write(&csv,"Year,Semester,Course ID,Section,Instructor,# Responses,Total # Students,Overall teaching rate\n2010,Fall,15100,A,\"LOVELACE, ADA\",2,4,4\n").unwrap();
         let output = root.path().join("catalog");
         super::super::build_with_fces(&root.path().join("exported"), &output, Some(&csv)).unwrap();
         for audience in ["member", "member-browser", "public", "public-browser"] {
